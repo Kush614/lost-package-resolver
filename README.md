@@ -28,6 +28,9 @@ WORKER DOWN; after `scripts/worker.sh` it picks the same run up again.
 
 ![case-2001 after two kills](docs/ui-case-2001.png)
 
+### About page
+Open `http://localhost:8001/about` for the problem statement, architecture diagram, workflow flowchart, kill-and-resume sequence, the exactly-once pattern and what each sponsor does here.
+
 ### Recorded real runs (replay) and the agent cache
 `scripts/record_demo.py` runs four scenarios **for real** (Catalyst, CrewAI on gpt-4o-mini, EasyPost sandbox, GPT-4o
 vision, worker killed and restarted by `scripts/worker_loop.sh`) and records every state the UI sees, once a second, into

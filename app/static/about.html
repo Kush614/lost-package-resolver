@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · Lost Package Resolver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070a13;--bg2:#0c1222;--glass:rgba(255,255,255,.045);--glass2:rgba(255,255,255,.07);--stroke:rgba(255,255,255,.09);--stroke2:rgba(255,255,255,.16);
+  --text:#e8ecf6;--muted:#8a93a8;--dim:#5b6479;--a1:#7c5cff;--a2:#22d3ee;--ok:#34d399;--bad:#fb7185;--warn:#fbbf24;--grad:linear-gradient(135deg,var(--a1),var(--a2));
+  --shadow:0 20px 60px -20px rgba(0,0,0,.6);--field:rgba(255,255,255,.04);--node:#111827;--nodeText:#e8ecf6}
+[data-theme="light"]{--bg:#f3f5fb;--bg2:#e9edf7;--glass:rgba(255,255,255,.8);--glass2:#fff;--stroke:rgba(15,23,42,.08);--stroke2:rgba(15,23,42,.16);
+  --text:#0f172a;--muted:#5b6478;--dim:#94a3b8;--shadow:0 20px 50px -24px rgba(30,41,90,.25);--field:#fff;--node:#ffffff;--nodeText:#0f172a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(900px 500px at 10% -10%,rgba(124,92,255,.2),transparent 60%),radial-gradient(800px 500px at 100% 0%,rgba(34,211,238,.12),transparent 60%)}
+.mono,code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em}
+code{background:var(--glass2);border:1px solid var(--stroke);padding:1px 6px;border-radius:6px}
+a{color:var(--a2);text-decoration:none}a:hover{text-decoration:underline}
+nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:14px 28px;backdrop-filter:blur(18px);background:color-mix(in srgb,var(--bg) 70%,transparent);border-bottom:1px solid var(--stroke)}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:17px;letter-spacing:-.02em;color:var(--text)}
+.mark{width:36px;height:36px;border-radius:10px;background:var(--grad);display:grid;place-items:center}
+.spacer{flex:1}
+.navlink{padding:8px 14px;border-radius:10px;border:1px solid var(--stroke2);background:var(--glass);color:var(--text);font-weight:600;font-size:14px}
+.navlink:hover{text-decoration:none;border-color:var(--a1)}
+.iconbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--stroke2);background:var(--glass);color:var(--text);cursor:pointer;font-size:16px}
+main{max-width:1120px;margin:0 auto;padding:40px 28px 80px}
+.hero{padding:40px 0 20px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--a2)}
+h1{font-size:56px;line-height:1.02;letter-spacing:-.045em;margin:12px 0 18px;font-weight:800}
+h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:20px;color:var(--muted);max-width:760px}
+h2{font-size:30px;letter-spacing:-.03em;margin:72px 0 8px;font-weight:800}
+h2 .n{font-size:14px;font-weight:700;color:var(--a1);display:block;letter-spacing:.1em;margin-bottom:4px}
+h3{font-size:18px;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);max-width:780px;margin:0 0 24px}
+.card{background:var(--glass);border:1px solid var(--stroke);border-radius:20px;padding:24px;box-shadow:var(--shadow);backdrop-filter:blur(20px)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:860px){.g2,.g3{grid-template-columns:1fr}h1{font-size:40px}}
+.card p{margin:6px 0 0;color:var(--muted);font-size:15px}
+.risk{border-left:3px solid var(--bad)}.fix{border-left:3px solid var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:28px}
+@media(max-width:860px){.stats{grid-template-columns:1fr 1fr}}
+.stat{padding:18px;border-radius:16px;background:var(--glass);border:1px solid var(--stroke2)}
+.stat .v{font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.stat .v.ok{color:var(--ok)}.stat .l{font-size:13px;color:var(--muted);margin-top:6px}
+.diagram{padding:12px;overflow-x:auto}
+.diagram svg{display:block;width:100%;height:auto;min-width:860px}
+svg text{font-family:Inter,system-ui,sans-serif}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:12px;padding:0 12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.mermaid{display:flex;justify-content:center}
+.sponsor{display:flex;flex-direction:column;gap:10px}
+.sponsor .top{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#fff;font-size:18px;flex:none}
+.sponsor .role{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sponsor ul{margin:4px 0 0;padding-left:18px;color:var(--muted);font-size:14px}
+.sponsor li{margin:3px 0}
+.sponsor .ev{margin-top:auto;padding:10px 12px;border-radius:12px;background:var(--field);border:1px solid var(--stroke);font-size:13px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:0 0 18px 48px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px}
+.steps b{display:block}
+.steps span{color:var(--muted);font-size:15px}
+pre{background:var(--field);border:1px solid var(--stroke);border-radius:14px;padding:16px;overflow:auto;font-size:13px;line-height:1.55;margin:0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--stroke)}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;font-weight:600;border:1px solid var(--stroke2);background:var(--glass2);color:var(--text)}
+.btn.primary{background:var(--grad);border:0;color:#fff}
+.btn:hover{text-decoration:none;transform:translateY(-1px)}
+footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--stroke);color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="/ui"><div class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg></div>Lost Package Resolver</a>
+  <div class="spacer"></div>
+  <a class="navlink" href="/ui">Open the app →</a>
+  <a class="navlink" href="https://github.com/Kush614/lost-package-resolver" target="_blank" rel="noopener">GitHub</a>
+  <button id="theme" class="iconbtn" title="Toggle theme">☾</button>
+</nav>
+
+<main>
+  <section class="hero">
+    <div class="eyebrow">Durable Agents Hack Day · Agents That Won't Quit</div>
+    <h1>A support agent that <span class="g">finishes the job</span>, even when its process dies.</h1>
+    <p class="lede">Lost Package Resolver takes a "my package never arrived" ticket from report to resolution: it investigates, files a carrier claim, waits for the carrier, then closes, replaces or refunds. Kill the worker at any point and the same run resumes, skips the work it already did, and pays the customer back <b>exactly once</b>.</p>
+    <div class="stats">
+      <div class="stat"><div class="v">2</div><div class="l">worker kills survived in one recorded run (during the wait, mid-refund)</div></div>
+      <div class="stat"><div class="v ok">1</div><div class="l">refund at the payment provider afterwards, not 2</div></div>
+      <div class="stat"><div class="v ok">1×</div><div class="l">investigation run per case: its LLM tokens are spent once, not after every restart</div></div>
+      <div class="stat"><div class="v">8</div><div class="l">workflow steps, each a durable activity with its own retry and attempt count</div></div>
+    </div>
+  </section>
+
+  <h2><span class="n">01 · PROBLEM</span>Lost-package tickets are easy to start and hard to finish</h2>
+  <p class="sub">"Where is my package?" is one of the most common tickets an online store gets. Answering it is simple. Resolving it is a long-running transaction across systems the store does not own, and that is exactly where an ordinary AI agent breaks.</p>
+  <div class="g3">
+    <div class="card risk"><h3>It waits for days</h3><p>The carrier needs time to find or scan the parcel. An agent that runs in one process cannot hold a conversation open for days, and a deploy or crash in between loses its place.</p></div>
+    <div class="card risk"><h3>It touches money</h3><p>A refund call that times out leaves the agent unsure whether the money moved. Retry blindly and the customer is refunded twice. Give up and they are never refunded.</p></div>
+    <div class="card risk"><h3>Steps must be undone</h3><p>If a replacement is reserved but cannot ship, the reservation has to be released before refunding, or stock leaks. Partial failure needs compensation, not just a retry.</p></div>
+  </div>
+  <div class="g3" style="margin-top:18px">
+    <div class="card fix"><h3>Durable workflow</h3><p>Every step is a checkpointed activity in a Dapr workflow on Diagrid Catalyst. The wait is a durable timer that lives in the engine, not in our process.</p></div>
+    <div class="card fix"><h3>Idempotency keys</h3><p>Every outside action carries a key like <code>case-1042:refund:order-77</code>. A repeated call gets the original result back instead of acting twice.</p></div>
+    <div class="card fix"><h3>Saga compensation</h3><p>Completed steps register an undo. When the replacement fails, the workflow runs the undos in reverse, then falls back to a refund.</p></div>
+  </div>
+
+  <h2><span class="n">02 · ARCHITECTURE</span>How the pieces fit</h2>
+  <p class="sub">One worker process hosts the API, the workflow runtime, the agents and the embedded graph. Diagrid Catalyst holds the workflow's state outside that process, which is why the process is allowed to die.</p>
+  <div class="card diagram">
+    <svg viewBox="0 0 1060 560" role="img" aria-label="Architecture diagram">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--muted)"/></marker>
+        <linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff" stop-opacity=".22"/><stop offset="1" stop-color="#22d3ee" stop-opacity=".12"/></linearGradient>
+      </defs>
+      <style>
+        .box{fill:var(--node);stroke:var(--stroke2);stroke-width:1.2}
+        .t{fill:var(--nodeText);font-size:14px;font-weight:700}
+        .s{fill:var(--muted);font-size:11.5px}
+        .lbl{fill:var(--muted);font-size:11px;font-weight:600}
+        .ln{stroke:var(--muted);stroke-width:1.4;fill:none}
+        .dash{stroke-dasharray:5 4}
+      </style>
+      <!-- user -->
+      <rect class="box" x="20" y="230" width="150" height="86" rx="14"/>
+      <text class="t" x="95" y="262" text-anchor="middle">Support UI</text>
+      <text class="s" x="95" y="281" text-anchor="middle">/ui · 3D · label photo</text>
+      <text class="s" x="95" y="298" text-anchor="middle">replay of real runs</text>
+
+      <!-- worker frame -->
+      <rect x="215" y="40" width="470" height="480" rx="20" fill="url(#gw)" stroke="#7c5cff" stroke-opacity=".5" stroke-width="1.4"/>
+      <text class="lbl" x="235" y="66">WORKER PROCESS · can be killed at any moment (os._exit)</text>
+
+      <rect class="box" x="240" y="84" width="200" height="70" rx="12"/>
+      <text class="t" x="340" y="112" text-anchor="middle">FastAPI</text>
+      <text class="s" x="340" y="131" text-anchor="middle">/cases/run · /scan · /proof</text>
+
+      <rect class="box" x="460" y="84" width="200" height="70" rx="12"/>
+      <text class="t" x="560" y="112" text-anchor="middle">Workflow runtime</text>
+      <text class="s" x="560" y="131" text-anchor="middle">dapr-ext-workflow · replayed</text>
+
+      <rect class="box" x="240" y="176" width="420" height="120" rx="12"/>
+      <text class="t" x="450" y="202" text-anchor="middle">Activities (all I/O lives here)</text>
+      <text class="s" x="450" y="222" text-anchor="middle">investigate · file_carrier_claim · decide_resolution</text>
+      <text class="s" x="450" y="239" text-anchor="middle">reserve_stock · create_shipment · release_stock</text>
+      <text class="s" x="450" y="256" text-anchor="middle">cancel_shipment · issue_refund · close_case</text>
+      <text class="s" x="450" y="280" text-anchor="middle">each: attempt count in graph · OTel span · idempotency guard</text>
+
+      <rect class="box" x="240" y="318" width="200" height="86" rx="12"/>
+      <text class="t" x="340" y="346" text-anchor="middle">CrewAI agents</text>
+      <text class="s" x="340" y="366" text-anchor="middle">Investigator · Resolution</text>
+      <text class="s" x="340" y="383" text-anchor="middle">tools query graph + carrier</text>
+
+      <rect class="box" x="460" y="318" width="200" height="86" rx="12"/>
+      <text class="t" x="560" y="346" text-anchor="middle">Relate graph</text>
+      <text class="s" x="560" y="366" text-anchor="middle">embedded · Cypher · support.rl</text>
+      <text class="s" x="560" y="383" text-anchor="middle">cases · steps · refund keys</text>
+
+      <rect class="box" x="240" y="426" width="420" height="70" rx="12"/>
+      <text class="t" x="450" y="454" text-anchor="middle">Idempotent adapters</text>
+      <text class="s" x="450" y="474" text-anchor="middle">key = case:action:target · MERGE … ON CREATE · done=true after success</text>
+
+      <!-- catalyst -->
+      <rect x="740" y="40" width="300" height="200" rx="18" fill="none" stroke="#22d3ee" stroke-opacity=".6" stroke-width="1.4"/>
+      <text class="lbl" x="758" y="64">DIAGRID CATALYST (managed)</text>
+      <rect class="box" x="758" y="78" width="264" height="62" rx="12"/>
+      <text class="t" x="890" y="104" text-anchor="middle">Workflow engine</text>
+      <text class="s" x="890" y="123" text-anchor="middle">history · durable timers · external events · retries</text>
+      <rect class="box" x="758" y="154" width="264" height="62" rx="12"/>
+      <text class="t" x="890" y="180" text-anchor="middle">Managed state store</text>
+      <text class="s" x="890" y="199" text-anchor="middle">instance case-1042 survives the process</text>
+
+      <!-- external -->
+      <rect class="box" x="740" y="276" width="300" height="62" rx="12"/>
+      <text class="t" x="890" y="302" text-anchor="middle">OpenAI</text>
+      <text class="s" x="890" y="321" text-anchor="middle">gpt-4o-mini agents · gpt-4o label vision</text>
+      <rect class="box" x="740" y="352" width="300" height="62" rx="12"/>
+      <text class="t" x="890" y="378" text-anchor="middle">EasyPost Trackers API</text>
+      <text class="s" x="890" y="397" text-anchor="middle">real carrier tracking (sandbox + live)</text>
+      <rect class="box" x="740" y="428" width="300" height="62" rx="12"/>
+      <text class="t" x="890" y="454" text-anchor="middle">Claims · Warehouse · Payments</text>
+      <text class="s" x="890" y="473" text-anchor="middle">local fakes that remember keys and echo</text>
+
+      <rect class="box" x="740" y="504" width="300" height="46" rx="12"/>
+      <text class="t" x="890" y="532" text-anchor="middle">Nasiko · OTLP traces + tokens</text>
+
+      <!-- arrows -->
+      <path class="ln" d="M170 273 H240" marker-end="url(#ar)"/>
+      <path class="ln" d="M440 119 H460" marker-end="url(#ar)"/>
+      <path class="ln" d="M660 109 H758" marker-end="url(#ar)" marker-start="url(#ar)"/>
+      <text class="lbl" x="668" y="100">gRPC</text>
+      <path class="ln" d="M560 154 V176" marker-end="url(#ar)"/>
+      <path class="ln" d="M340 296 V318" marker-end="url(#ar)"/>
+      <path class="ln" d="M560 296 V318" marker-end="url(#ar)"/>
+      <path class="ln" d="M440 361 H460" marker-end="url(#ar)"/>
+      <path class="ln" d="M450 404 V426" marker-end="url(#ar)"/>
+      <path class="ln" d="M660 214 C705 214 700 307 740 307" marker-end="url(#ar)"/>
+      <text class="lbl" x="668" y="206">LLM</text>
+      <path class="ln" d="M660 452 C700 452 700 383 740 383" marker-end="url(#ar)"/>
+      <path class="ln" d="M660 462 H740" marker-end="url(#ar)"/>
+      <path class="ln dash" d="M685 500 C715 500 712 527 740 527" marker-end="url(#ar)"/>
+      <text class="lbl" x="690" y="545">spans</text>
+    </svg>
+    <div class="legend"><span><i style="background:#7c5cff"></i>our process (disposable)</span><span><i style="background:#22d3ee"></i>Diagrid Catalyst (holds the truth)</span><span><i style="background:var(--muted)"></i>call · dashed = telemetry</span></div>
+  </div>
+
+  <h2><span class="n">03 · THE WORKFLOW</span>One case, every branch</h2>
+  <p class="sub">The orchestrator only sequences steps. It does no I/O, reads no clock and uses no randomness, because after a crash Catalyst replays it from history to rebuild where it was. The agents make the judgment calls; the workflow makes them stick.</p>
+  <div class="card"><pre class="mermaid">
+flowchart TD
+  A([Customer: order never arrived]) --> B[Investigate<br/><i>CrewAI investigator · graph + carrier</i>]
+  B -->|not lost: delivered / moving| D
+  B -->|likely lost| C[File carrier claim<br/><i>timeout → retry policy</i>]
+  C --> W{{Durable wait<br/>carrier_scan event OR timer}}
+  W -->|scan arrives| D
+  W -->|timer fires| D[Decide resolution<br/><i>CrewAI resolution agent</i>]
+  D -->|close| Z([Close + notify once])
+  D -->|replace| R[Reserve stock] --> S[Create shipment]
+  S -->|ok| Z
+  S -->|OutOfStock| U[Compensate: release stock<br/><i>reverse order</i>] --> F
+  D -->|refund| F[Issue refund<br/><i>idempotency key</i>]
+  F --> Z
+  classDef kill fill:#fb718522,stroke:#fb7185,color:#fb7185
+  class W,F kill
+  </pre>
+  <div class="legend"><span><i style="background:#fb7185"></i>where the demo kills the worker</span></div></div>
+
+  <h2><span class="n">04 · WHAT HAPPENS ON A CRASH</span>Kill, restart, resume</h2>
+  <p class="sub">This is the recorded run <code>case-rec-1531a</code>, step for step. The worker was down for 39 of its 82 seconds.</p>
+  <div class="card"><pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant W as Worker (process)
+  participant C as Diagrid Catalyst
+  participant P as Payment provider
+  W->>C: investigate ✓ (2,184 tokens) · claim ✓ (attempt 2)
+  C->>C: durable timer started (30 s)
+  Note over W: 💀 Kill #1 during the wait
+  C-->>C: timer keeps running in the engine
+  W->>C: restarted with the same command
+  C->>W: replay history (investigate NOT re-run)
+  W->>C: decide → replace · reserve ✓ · ship ✗ OutOfStock · release ✓
+  W->>P: refund key=case:refund:order-77
+  P-->>P: money moved (record stored)
+  Note over W: 💀 Kill #2 before the reply
+  W->>C: restarted again
+  C->>W: re-run issue_refund (attempt 2)
+  W->>P: refund, same key
+  P-->>W: echo original RF-… (no second refund)
+  W->>C: close_case · notify once ✓
+  </pre></div>
+
+  <h2><span class="n">05 · EXACTLY ONCE</span>Why the refund can't happen twice</h2>
+  <div class="g2">
+    <div class="card"><p style="margin-top:0">Activities run <b>at least once</b>. So every side effect goes through one guard, and the outside system remembers the key too:</p>
+      <ol class="steps" style="margin-top:16px">
+        <li><b>Build a key</b><span><code>case-1042:refund:order-77</code></span></li>
+        <li><b>MERGE the action node</b><span>If it is already <code>done</code>, return the stored result and stop.</span></li>
+        <li><b>Call the provider with the same key</b><span>A key it has seen gets the original refund echoed back.</span></li>
+        <li><b>Mark it done</b><span>Proof query returns 1: <code>MATCH (r:Refund) WHERE r.key STARTS WITH $case RETURN count(r)</code></span></li>
+      </ol></div>
+    <div class="card"><pre>MERGE (r:Refund {key: $key})
+  ON CREATE SET r.done = false
+RETURN r.done, r.result
+
+// done? → return stored result
+// else  → provider.refund(key, …)
+//         (echoes if key seen)
+
+MATCH (r:Refund {key: $key})
+SET r.done = true, r.result = $json</pre>
+      <p>Same pattern for the carrier claim, stock reservation, shipment and customer notification. Compensations are safe to repeat.</p></div>
+  </div>
+
+  <h2><span class="n">06 · SPONSORS</span>What each one does here</h2>
+  <p class="sub">Every sponsor carries part of the load. None is a logo on a slide.</p>
+  <div class="g2">
+    <div class="card sponsor"><div class="top"><div class="logo" style="background:linear-gradient(135deg,#0ea5e9,#2563eb)">D</div><div><h3>Diagrid Catalyst</h3><div class="role">Durable execution · required</div></div></div>
+      <ul><li>Runs the <code>lost_package_workflow</code> Dapr workflow: one instance per case, instance ID = case ID.</li>
+        <li>Retry policies (carrier timeout), <code>when_any(external event, durable timer)</code>, saga compensation in <code>try/except</code>.</li>
+        <li>Holds history and state outside the worker, so a killed process resumes the same run.</li>
+        <li>Console + <code>diagrid workflow get</code> show the instance before and after the kill.</li></ul>
+      <div class="ev">Files: <code>app/workflow.py</code>, <code>app/main.py</code>, <code>dev.yaml</code> · Evidence: <code>docs/catalyst-history-case-1042.yaml</code></div></div>
+    <div class="card sponsor"><div class="top"><div class="logo" style="background:linear-gradient(135deg,#f97316,#ef4444)">C</div><div><h3>CrewAI</h3><div class="role">Agents</div></div></div>
+      <ul><li><b>Investigator</b>: tools for order, carrier tracking, warehouse and customer history; decides <i>likely lost</i> with reasoning.</li>
+        <li><b>Resolution</b>: tools for carrier loss rate, history and stock; chooses <code>close</code>, <code>replace</code> or <code>refund</code>.</li>
+        <li>Each crew is built and kicked off <i>inside</i> its activity, so a completed decision is never re-asked after a crash.</li>
+        <li>JSON output is validated; invalid output raises and the activity retries.</li></ul>
+      <div class="ev">File: <code>app/agents.py</code> · Real answers cached for replay: <code>data/agent_cache.json</code></div></div>
+    <div class="card sponsor"><div class="top"><div class="logo" style="background:linear-gradient(135deg,#10b981,#059669)">R</div><div><h3>Relate by Neo4j</h3><div class="role">Embedded graph</div></div></div>
+      <ul><li>In-process Cypher graph in one file: customers, orders, shipments, carriers, cases, steps, refunds.</li>
+        <li>Agents query it: carrier loss rate (ParcelPigeon lost 3 of 5) and customer case history.</li>
+        <li>Holds the idempotency nodes (<code>MERGE … ON CREATE</code>) and each step's attempt count, which survives the kill.</li>
+        <li>Connections are thread-affine, so the worker serialises Cypher on one dedicated thread.</li></ul>
+      <div class="ev">Files: <code>app/graph.py</code>, <code>seed.py</code> · Proof: <code>GET /cases/{id}/proof</code></div></div>
+    <div class="card sponsor"><div class="top"><div class="logo" style="background:linear-gradient(135deg,#a855f7,#6366f1)">N</div><div><h3>Nasiko</h3><div class="role">Traces · tokens</div></div></div>
+      <ul><li>Self-hosted with <code>docker compose</code>; spans exported over OTLP/HTTP.</li>
+        <li>OpenInference instruments CrewAI and OpenAI; every activity adds a span with <code>run.id</code>, <code>step.name</code>, <code>process.attempt</code>, tokens.</li>
+        <li>Dapr carries trace context through the workflow, so one case is <b>one trace across both kills</b>: 60 spans, a single <code>activity.investigate</code>.</li></ul>
+      <div class="ev">File: <code>app/tracing.py</code> · Evidence: <code>docs/nasiko-trace-case-2001.json</code></div></div>
+  </div>
+  <div class="g2" style="margin-top:18px">
+    <div class="card sponsor"><div class="top"><div class="logo" style="background:linear-gradient(135deg,#2563eb,#1e40af)">E</div><div><h3>EasyPost</h3><div class="role">Real carrier tracking</div></div></div>
+      <ul><li>Trackers API reads real USPS/UPS/FedEx status and scan events (sandbox numbers with the test key).</li>
+        <li>Delivered or moving → the agent says not lost and no claim is filed. Failure or stale scan → claim and wait.</li></ul></div>
+    <div class="card sponsor"><div class="top"><div class="logo" style="background:linear-gradient(135deg,#111827,#374151)">AI</div><div><h3>OpenAI</h3><div class="role">Models</div></div></div>
+      <ul><li><code>gpt-4o-mini</code> powers both CrewAI agents.</li>
+        <li><code>gpt-4o</code> vision reads shipping-label photos into a tracking number, carrier, item, value and customer, which the user confirms.</li></ul></div>
+  </div>
+
+  <h2><span class="n">07 · EVIDENCE</span>Recorded real runs</h2>
+  <p class="sub">Every scenario below ran for real and was recorded frame by frame. Replay any of them from the app's top bar.</p>
+  <div class="card" style="padding:8px 8px">
+    <table>
+      <tr><th>Recording</th><th>What happened</th><th>Result</th></tr>
+      <tr><td><a href="/ui?replay=double-kill-refund&speed=2">double-kill-refund</a></td><td>Killed during the wait and mid-refund; replacement out of stock → stock released</td><td>refunded · 1 refund · 1 notification</td></tr>
+      <tr><td><a href="/ui?replay=easypost-failure&speed=2">easypost-failure</a></td><td>Label photo → <code>EZ6000000006</code> (USPS, Dead Mail) → claim with retry</td><td>replacement shipped</td></tr>
+      <tr><td><a href="/ui?replay=easypost-delivered&speed=2">easypost-delivered</a></td><td>EasyPost says Delivered → not lost, no claim</td><td>closed as found</td></tr>
+      <tr><td><a href="/ui?replay=carrier-scan&speed=2">carrier-scan</a></td><td><code>carrier_scan</code> event arrives during the durable wait</td><td>closed as found</td></tr>
+    </table>
+  </div>
+  <div class="cta"><a class="btn primary" href="/ui?replay=double-kill-refund&speed=2">▶ Replay the double kill</a><a class="btn" href="/ui">Open the live app</a><a class="btn" href="https://github.com/Kush614/lost-package-resolver" target="_blank" rel="noopener">Read the code</a></div>
+
+  <footer>Built for the Durable Agents Hack Day (HackerSquad, AWS Builder Loft SF, Dec 11 2026). Workflow wiring and crash-test pattern adapted from <a href="https://github.com/diagridio/catalyst-quickstarts" target="_blank" rel="noopener">diagridio/catalyst-quickstarts</a>. Carrier claims, warehouse and payments are local fakes; carrier tracking is real EasyPost.</footer>
+</main>
+
+<script type="module">
+const QS = new URLSearchParams(location.search);
+const theme = QS.get("theme") || localStorage.getItem("lpr.theme") || "dark";
+document.documentElement.dataset.theme = theme;
+const btn = document.getElementById("theme"); btn.textContent = theme === "dark" ? "☀" : "☾";
+btn.onclick = () => { localStorage.setItem("lpr.theme", theme === "dark" ? "light" : "dark"); location.href = location.pathname; };
+try {
+  const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+  const dark = theme === "dark";
+  mermaid.initialize({ startOnLoad: false, theme: "base", securityLevel: "strict", fontFamily: "Inter, system-ui, sans-serif",
+    themeVariables: { darkMode: dark, background: "transparent", primaryColor: dark ? "#111827" : "#ffffff", primaryTextColor: dark ? "#e8ecf6" : "#0f172a",
+      primaryBorderColor: "#7c5cff", lineColor: dark ? "#8a93a8" : "#5b6478", secondaryColor: dark ? "#0c1222" : "#eef2ff", tertiaryColor: dark ? "#0c1222" : "#f8fafc",
+      noteBkgColor: dark ? "#1f2937" : "#fff7ed", noteTextColor: dark ? "#e8ecf6" : "#0f172a", noteBorderColor: "#fbbf24",
+      actorBkg: dark ? "#111827" : "#ffffff", actorBorder: "#22d3ee", actorTextColor: dark ? "#e8ecf6" : "#0f172a", signalColor: dark ? "#e8ecf6" : "#0f172a", signalTextColor: dark ? "#e8ecf6" : "#0f172a",
+      sequenceNumberColor: "#ffffff", fontSize: "15px" } });
+  await mermaid.run({ querySelector: ".mermaid" });
+} catch (e) { console.warn("mermaid unavailable", e); }
+</script>
+</body>
+</html>

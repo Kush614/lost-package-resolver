@@ -245,6 +245,11 @@ def ui():
     return FileResponse(_UI)
 
 
+@app.get("/about")
+def about():
+    return FileResponse(_UI.parent / "about.html")
+
+
 @app.get("/ui/demo/{name}")
 def demo_recording(name: str):
     """Recorded real runs (scripts/record_demo.py) for the UI's replay mode."""

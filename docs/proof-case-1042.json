@@ -1,0 +1,81 @@
+{
+    "case": {
+        "id": "case-1042",
+        "status": "closed",
+        "outcome": "refunded"
+    },
+    "refund_nodes": 1,
+    "notifications": 1,
+    "steps": [
+        {
+            "name": "close_case",
+            "status": "done",
+            "attempt": 1,
+            "tokens": 0
+        },
+        {
+            "name": "issue_refund",
+            "status": "done",
+            "attempt": 2,
+            "tokens": 0
+        },
+        {
+            "name": "release_stock",
+            "status": "done",
+            "attempt": 1,
+            "tokens": 0
+        },
+        {
+            "name": "create_shipment",
+            "status": "failed",
+            "attempt": 1,
+            "tokens": 0
+        },
+        {
+            "name": "reserve_stock",
+            "status": "done",
+            "attempt": 1,
+            "tokens": 0
+        },
+        {
+            "name": "decide_resolution",
+            "status": "done",
+            "attempt": 1,
+            "tokens": 1152
+        },
+        {
+            "name": "file_carrier_claim",
+            "status": "done",
+            "attempt": 2,
+            "tokens": 0
+        },
+        {
+            "name": "investigate",
+            "status": "done",
+            "attempt": 1,
+            "tokens": 2512
+        }
+    ],
+    "payment_provider_refunds": [
+        {
+            "refund_id": "RF-67D69992",
+            "order_id": "order-77",
+            "amount": 89.0,
+            "status": "settled"
+        }
+    ],
+    "notifications_sent": [
+        {
+            "customer_id": "cu-1",
+            "message": "We've refunded $89.00 to your original payment method.",
+            "sent": true
+        }
+    ],
+    "claim_api_calls": {
+        "case-1042:claim:order-77": 2
+    },
+    "stock": {
+        "WIDGET-2": 25,
+        "OUT-1": 1
+    }
+}

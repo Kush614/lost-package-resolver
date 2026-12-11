@@ -82,7 +82,7 @@ Returns the graph proof query `MATCH (r:Refund) WHERE r.key STARTS WITH $case RE
 
 Demo video: **TODO: add link**
 
-Verified run: **`case-1042`**, `order-77`, real CrewAI agents on `gpt-4o-mini`, worker killed twice. Full log: [`docs/case-1042-worker.log`](docs/case-1042-worker.log). Proof JSON: [`docs/proof-case-1042.json`](docs/proof-case-1042.json).
+Verified run: **`case-1042`**, `order-77`, real CrewAI agents on `gpt-4o-mini`, worker killed twice. Full log: [`docs/case-1042-worker.log`](docs/case-1042-worker.log). Proof JSON: [`docs/proof-case-1042.json`](docs/proof-case-1042.json). Catalyst's own execution history for the instance (`diagrid workflow get case-1042 --id lost-package-resolver`): [`docs/catalyst-history-case-1042.yaml`](docs/catalyst-history-case-1042.yaml). It shows status `completed` and one `TaskScheduled` per activity; the engine re-dispatched `issue_refund` after Kill #2 without scheduling it a second time.
 
 ```
 >>> STEP investigate START [run=case-1042 attempt=1]

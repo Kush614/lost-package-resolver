@@ -1,0 +1,199 @@
+execution:
+  appId: lost-package-resolver
+  conditions:
+    waitingExternalEvent: false
+  createdAt: 2026-12-11T22:56:00.055620527Z
+  customStatus: issuing refund
+  endAt: 2026-12-11T22:57:26.242443283Z
+  executionTimeMs: 86181
+  input: "{\"id\": \"case-1042\", \"order_id\": \"order-77\", \"scan_wait_seconds\": 45}"
+  name: lost_package_workflow
+  output: "{\"case\": \"case-1042\", \"outcome\": \"refunded\", \"decision\": {\"action\": \"replace\", \"reason\": \"The SKU is in stock and the customer has fewer than 2 past cases.\"}, \"refund\": {\"refund_id\": \"RF-67D69992\", \"order_id\": \"order-77\", \"amount\": 89.0, \"status\": \"settled\", \"echo\": true}}"
+  previousStatus: ""
+  startAt: 2026-12-11T22:56:00.06159162Z
+  status: completed
+  workflowId: case-1042
+history:
+- date: 2026-12-11T22:57:26.242443283Z
+  eventType: ExecutionCompleted
+  metadata:
+    name: lost_package_workflow
+    workflow_status: completed
+- date: 2026-12-11T22:57:26.039354458Z
+  eventType: TaskCompleted
+  metadata:
+    name: close_case
+    task_execution_id: 69fee761-2fa4-53d6-b9ac-ad45efc91828
+    task_scheduled_id: "12"
+  output: "{\"case\": \"case-1042\", \"outcome\": \"refunded\", \"decision\": {\"action\": \"replace\", \"reason\": \"The SKU is in stock and the customer has fewer than 2 past cases.\"}, \"refund\": {\"refund_id\": \"RF-67D69992\", \"order_id\": \"order-77\", \"amount\": 89.0, \"status\": \"settled\", \"echo\": true}}"
+- date: 2026-12-11T22:57:25.839973751Z
+  eventId: "12"
+  eventType: TaskScheduled
+  metadata:
+    name: close_case
+    task_execution_id: 69fee761-2fa4-53d6-b9ac-ad45efc91828
+    task_scheduled_id: "12"
+  input: "{\"outcome\": \"refunded\", \"findings\": {\"order_id\": \"order-77\", \"value\": 89.0, \"sku\": \"OUT-1\", \"customer_id\": \"cu-1\", \"customer_name\": \"Ava Chen\", \"carrier\": \"ParcelPigeon\", \"last_scan\": \"2026-12-01 Oakland hub\", \"days_since_scan\": 10, \"shipment_id\": \"shp-77\", \"likely_lost\": true, \"reasoning\": \"The last scan was on 2026-12-01 and it has been 10 days without further updates from the carrier, indicating that the package is likely lost.\"}, \"decision\": {\"action\": \"replace\", \"reason\": \"The SKU is in stock and the customer has fewer than 2 past cases.\"}, \"refund\": {\"refund_id\": \"RF-67D69992\", \"order_id\": \"order-77\", \"amount\": 89.0, \"status\": \"settled\", \"echo\": true}}"
+- date: 2026-12-11T22:57:25.637792726Z
+  eventType: TaskCompleted
+  metadata:
+    name: issue_refund
+    task_execution_id: e72d159d-c3fb-50a0-a82c-82c3f9dcb7f8
+    task_scheduled_id: "11"
+  output: "{\"refund_id\": \"RF-67D69992\", \"order_id\": \"order-77\", \"amount\": 89.0, \"status\": \"settled\", \"echo\": true}"
+- date: 2026-12-11T22:57:06.779519494Z
+  eventId: "11"
+  eventType: TaskScheduled
+  metadata:
+    name: issue_refund
+    task_execution_id: e72d159d-c3fb-50a0-a82c-82c3f9dcb7f8
+    task_scheduled_id: "11"
+  input: "{\"order_id\": \"order-77\", \"value\": 89.0, \"sku\": \"OUT-1\", \"customer_id\": \"cu-1\", \"customer_name\": \"Ava Chen\", \"carrier\": \"ParcelPigeon\", \"last_scan\": \"2026-12-01 Oakland hub\", \"days_since_scan\": 10, \"shipment_id\": \"shp-77\", \"likely_lost\": true, \"reasoning\": \"The last scan was on 2026-12-01 and it has been 10 days without further updates from the carrier, indicating that the package is likely lost.\"}"
+- date: 2026-12-11T22:57:06.626614261Z
+  eventType: TaskCompleted
+  metadata:
+    name: release_stock
+    task_execution_id: 1a2a57ba-27c9-50ee-96d9-1a27a47481c3
+    task_scheduled_id: "10"
+  output: "{\"released\": true, \"reservation_id\": \"RSV-ED89E92F\"}"
+- date: 2026-12-11T22:57:06.472335934Z
+  eventId: "10"
+  eventType: TaskScheduled
+  metadata:
+    name: release_stock
+    task_execution_id: 1a2a57ba-27c9-50ee-96d9-1a27a47481c3
+    task_scheduled_id: "10"
+  input: "{\"reservation_id\": \"RSV-ED89E92F\", \"sku\": \"OUT-1\", \"status\": \"held\", \"key\": \"case-1042:reserve:OUT-1\"}"
+- date: 2026-12-11T22:57:06.32131872Z
+  eventType: TaskFailed
+  metadata:
+    failure_details_error_message: "OUT-1: bin empty at pick time, cannot ship RSV-ED89E92F"
+    failure_details_stack_trace: "  File \"/Users/kush/lost-package-resolver/.venv/lib/python3.12/site-packages/dapr/ext/workflow/_durabletask/worker.py\", line 1088, in _execute_activity\n    result = self._activity_executor.execute(\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/kush/lost-package-resolver/.venv/lib/python3.12/site-packages/dapr/ext/workflow/_durabletask/worker.py\", line 2158, in execute\n    activity_output = resolved_fn(ctx, activity_input)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/kush/lost-package-resolver/.venv/lib/python3.12/site-packages/dapr/ext/workflow/workflow_runtime.py\", line 100, in sync_activity_wrapper\n    return fn(*_call_args(ctx, inp))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/kush/lost-package-resolver/app/activities.py\", line 66, in wrapper\n    result, tokens = fn(run_id, payload)\n                     ^^^^^^^^^^^^^^^^^^^\n  File \"/Users/kush/lost-package-resolver/app/activities.py\", line 142, in create_shipment\n    shp = fakes.ship(key, res[\"sku\"], res[\"reservation_id\"])  # OUT-1 raises OutOfStock\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/kush/lost-package-resolver/app/fakes.py\", line 123, in ship\n    raise OutOfStock(f\"{sku}: bin empty at pick time, cannot ship {reservation_id}\")\n"
+    name: create_shipment
+    task_execution_id: 6ee11278-1ced-538c-a759-83dfb460aa91
+    task_scheduled_id: "9"
+- date: 2026-12-11T22:57:06.165722578Z
+  eventId: "9"
+  eventType: TaskScheduled
+  metadata:
+    name: create_shipment
+    task_execution_id: 6ee11278-1ced-538c-a759-83dfb460aa91
+    task_scheduled_id: "9"
+  input: "{\"reservation_id\": \"RSV-ED89E92F\", \"sku\": \"OUT-1\", \"status\": \"held\", \"key\": \"case-1042:reserve:OUT-1\"}"
+- date: 2026-12-11T22:57:06.014517044Z
+  eventType: TaskCompleted
+  metadata:
+    name: reserve_stock
+    task_execution_id: 6cad7de1-ba2b-5356-b589-f4ddc0e749f4
+    task_scheduled_id: "8"
+  output: "{\"reservation_id\": \"RSV-ED89E92F\", \"sku\": \"OUT-1\", \"status\": \"held\", \"key\": \"case-1042:reserve:OUT-1\"}"
+- date: 2026-12-11T22:57:05.857659039Z
+  eventId: "8"
+  eventType: TaskScheduled
+  metadata:
+    name: reserve_stock
+    task_execution_id: 6cad7de1-ba2b-5356-b589-f4ddc0e749f4
+    task_scheduled_id: "8"
+  input: "{\"order_id\": \"order-77\", \"value\": 89.0, \"sku\": \"OUT-1\", \"customer_id\": \"cu-1\", \"customer_name\": \"Ava Chen\", \"carrier\": \"ParcelPigeon\", \"last_scan\": \"2026-12-01 Oakland hub\", \"days_since_scan\": 10, \"shipment_id\": \"shp-77\", \"likely_lost\": true, \"reasoning\": \"The last scan was on 2026-12-01 and it has been 10 days without further updates from the carrier, indicating that the package is likely lost.\"}"
+- date: 2026-12-11T22:57:05.706173501Z
+  eventType: TaskCompleted
+  metadata:
+    name: decide_resolution
+    task_execution_id: f1b3dc81-ae58-54cd-bbcb-aaf24d112285
+    task_scheduled_id: "7"
+  output: "{\"action\": \"replace\", \"reason\": \"The SKU is in stock and the customer has fewer than 2 past cases.\"}"
+- date: 2026-12-11T22:57:00.867110079Z
+  eventId: "7"
+  eventType: TaskScheduled
+  metadata:
+    name: decide_resolution
+    task_execution_id: f1b3dc81-ae58-54cd-bbcb-aaf24d112285
+    task_scheduled_id: "7"
+  input: "{\"findings\": {\"order_id\": \"order-77\", \"value\": 89.0, \"sku\": \"OUT-1\", \"customer_id\": \"cu-1\", \"customer_name\": \"Ava Chen\", \"carrier\": \"ParcelPigeon\", \"last_scan\": \"2026-12-01 Oakland hub\", \"days_since_scan\": 10, \"shipment_id\": \"shp-77\", \"likely_lost\": true, \"reasoning\": \"The last scan was on 2026-12-01 and it has been 10 days without further updates from the carrier, indicating that the package is likely lost.\"}, \"scan\": null}"
+- date: 2026-12-11T22:57:00.713975256Z
+  eventType: TimerFired
+  metadata:
+    fire_at: 2026-12-11 22:57:00.712852 +0000 UTC
+    timer_id: "6"
+- date: 2026-12-11T22:56:15.862733202Z
+  eventId: "6"
+  eventType: TimerCreated
+  metadata:
+    fire_at: 2026-12-11 22:57:00.712852 +0000 UTC
+    timer_id: "6"
+- date: 2026-12-11T22:56:15.862731042Z
+  eventId: "5"
+  eventType: TimerCreated
+  metadata:
+    external_event_name: carrier_scan
+    fire_at: 9999-12-31 23:59:59.999999999 +0000 UTC
+    timer_id: "5"
+    timer_type: external_event
+- date: 2026-12-11T22:56:15.71258344Z
+  eventType: TaskCompleted
+  metadata:
+    name: file_carrier_claim
+    task_execution_id: d2324b02-a7d9-5d38-a7ab-bb5274ff38f2
+    task_scheduled_id: "4"
+  output: "{\"claim_id\": \"CLM-3DFC27CE\", \"carrier\": \"ParcelPigeon\", \"order_id\": \"order-77\", \"status\": \"filed\"}"
+- date: 2026-12-11T22:56:15.553116027Z
+  eventId: "4"
+  eventType: TaskScheduled
+  metadata:
+    name: file_carrier_claim
+    task_execution_id: d2324b02-a7d9-5d38-a7ab-bb5274ff38f2
+    task_scheduled_id: "4"
+  input: "{\"order_id\": \"order-77\", \"value\": 89.0, \"sku\": \"OUT-1\", \"customer_id\": \"cu-1\", \"customer_name\": \"Ava Chen\", \"carrier\": \"ParcelPigeon\", \"last_scan\": \"2026-12-01 Oakland hub\", \"days_since_scan\": 10, \"shipment_id\": \"shp-77\", \"likely_lost\": true, \"reasoning\": \"The last scan was on 2026-12-01 and it has been 10 days without further updates from the carrier, indicating that the package is likely lost.\"}"
+- date: 2026-12-11T22:56:15.402710422Z
+  eventType: TimerFired
+  metadata:
+    fire_at: 2026-12-11 22:56:15.401694 +0000 UTC
+    timer_id: "3"
+- date: 2026-12-11T22:56:13.550243101Z
+  eventId: "3"
+  eventType: TimerCreated
+  metadata:
+    fire_at: 2026-12-11 22:56:15.401694 +0000 UTC
+    origin__activity_retry_task_execution_id: d2324b02-a7d9-5d38-a7ab-bb5274ff38f2
+    timer_id: "3"
+- date: 2026-12-11T22:56:13.401434302Z
+  eventType: TaskFailed
+  metadata:
+    failure_details_error_message: ParcelPigeon claims API timed out (key=case-1042:claim:order-77)
+    failure_details_stack_trace: "  File \"/Users/kush/lost-package-resolver/.venv/lib/python3.12/site-packages/dapr/ext/workflow/_durabletask/worker.py\", line 1088, in _execute_activity\n    result = self._activity_executor.execute(\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/kush/lost-package-resolver/.venv/lib/python3.12/site-packages/dapr/ext/workflow/_durabletask/worker.py\", line 2158, in execute\n    activity_output = resolved_fn(ctx, activity_input)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/kush/lost-package-resolver/.venv/lib/python3.12/site-packages/dapr/ext/workflow/workflow_runtime.py\", line 100, in sync_activity_wrapper\n    return fn(*_call_args(ctx, inp))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/kush/lost-package-resolver/app/activities.py\", line 66, in wrapper\n    result, tokens = fn(run_id, payload)\n                     ^^^^^^^^^^^^^^^^^^^\n  File \"/Users/kush/lost-package-resolver/app/activities.py\", line 104, in file_carrier_claim\n    claim = fakes.file_claim(key, findings[\"carrier\"], findings[\"order_id\"])\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/kush/lost-package-resolver/app/fakes.py\", line 75, in file_claim\n    raise CarrierTimeout(f\"{carrier} claims API timed out (key={key})\")\n"
+    name: file_carrier_claim
+    task_execution_id: d2324b02-a7d9-5d38-a7ab-bb5274ff38f2
+    task_scheduled_id: "2"
+- date: 2026-12-11T22:56:10.239411556Z
+  eventId: "2"
+  eventType: TaskScheduled
+  metadata:
+    name: file_carrier_claim
+    task_execution_id: d2324b02-a7d9-5d38-a7ab-bb5274ff38f2
+    task_scheduled_id: "2"
+  input: "{\"order_id\": \"order-77\", \"value\": 89.0, \"sku\": \"OUT-1\", \"customer_id\": \"cu-1\", \"customer_name\": \"Ava Chen\", \"carrier\": \"ParcelPigeon\", \"last_scan\": \"2026-12-01 Oakland hub\", \"days_since_scan\": 10, \"shipment_id\": \"shp-77\", \"likely_lost\": true, \"reasoning\": \"The last scan was on 2026-12-01 and it has been 10 days without further updates from the carrier, indicating that the package is likely lost.\"}"
+- date: 2026-12-11T22:56:10.086328927Z
+  eventType: TaskCompleted
+  metadata:
+    name: investigate
+    task_execution_id: 08d6b390-f488-54d6-b0cc-96f44ebb8ca3
+    task_scheduled_id: "1"
+  output: "{\"order_id\": \"order-77\", \"value\": 89.0, \"sku\": \"OUT-1\", \"customer_id\": \"cu-1\", \"customer_name\": \"Ava Chen\", \"carrier\": \"ParcelPigeon\", \"last_scan\": \"2026-12-01 Oakland hub\", \"days_since_scan\": 10, \"shipment_id\": \"shp-77\", \"likely_lost\": true, \"reasoning\": \"The last scan was on 2026-12-01 and it has been 10 days without further updates from the carrier, indicating that the package is likely lost.\"}"
+- date: 2026-12-11T22:56:00.20908598Z
+  eventId: "1"
+  eventType: TaskScheduled
+  metadata:
+    name: investigate
+    task_execution_id: 08d6b390-f488-54d6-b0cc-96f44ebb8ca3
+    task_scheduled_id: "1"
+  input: "{\"id\": \"case-1042\", \"order_id\": \"order-77\", \"scan_wait_seconds\": 45}"
+- date: 2026-12-11T22:56:00.055620527Z
+  eventType: ExecutionStarted
+  metadata:
+    name: lost_package_workflow
+    workflow_instance_id: case-1042
+verification:
+  eventCount: 37
+  status: unsigned
+
+🔗 View this run in the console: https://catalyst.diagrid.io/workflows/lost-package-resolver/case-1042?project=lost-package

@@ -1,0 +1,155 @@
+"""The two CrewAI agents. Each is built and kicked off INSIDE its activity, so an LLM call
+only ever happens in an activity the workflow engine has not yet recorded as complete.
+
+If OPENAI_API_KEY is not set (or STUB_AGENTS=true), a deterministic stub applies the same
+policy so every path can be tested without an LLM.
+"""
+import json
+import os
+import re
+
+from app import fakes, graph
+
+MODEL = os.environ.get("AGENT_MODEL", "gpt-4o-mini")
+
+
+def use_stub() -> bool:
+    return os.environ.get("STUB_AGENTS", "").lower() == "true" or not os.environ.get("OPENAI_API_KEY")
+
+
+def _parse_json(text: str, required: set) -> dict:
+    m = re.search(r"\{.*\}", text or "", re.S)
+    if not m:
+        raise ValueError(f"agent did not return JSON: {text!r:.200}")
+    data = json.loads(m.group(0))
+    missing = required - set(data)
+    if missing:
+        raise ValueError(f"agent JSON missing {missing}: {data}")
+    return data
+
+
+def _tokens(result) -> int:
+    usage = getattr(result, "token_usage", None)
+    return int(getattr(usage, "total_tokens", 0) or 0)
+
+
+# ── Investigator ─────────────────────────────────────────────────────────────
+
+def investigate(order_id: str) -> tuple[dict, int]:
+    order = graph.order_details(order_id)
+    if order is None:
+        raise ValueError(f"unknown order {order_id}")
+
+    if use_stub():
+        days = int(order["days_since_scan"] or 0)
+        return {**_base(order), "likely_lost": days >= 7,
+                "reasoning": f"[stub] no scan for {days} days"}, 0
+
+    from crewai import Agent, Crew, Task
+    from crewai.tools import tool
+
+    @tool("get_order")
+    def get_order(order_id: str) -> str:
+        """Look up an order: value, SKU, customer and shipment ids."""
+        return json.dumps(graph.order_details(order_id))
+
+    @tool("get_warehouse_status")
+    def get_warehouse_status(sku: str) -> str:
+        """Current warehouse stock count for a SKU."""
+        return json.dumps({"sku": sku, "in_stock": fakes.stock_level(sku)})
+
+    @tool("get_carrier_tracking")
+    def get_carrier_tracking(order_id: str) -> str:
+        """Carrier tracking for the shipment of an order: status, last scan, days since scan."""
+        return json.dumps(fakes.carrier_tracking(graph.order_details(order_id)))
+
+    @tool("graph_customer_history")
+    def graph_customer_history(customer_id: str) -> str:
+        """Past support cases and their outcomes for a customer, from the graph."""
+        return json.dumps(graph.customer_history(customer_id))
+
+    agent = Agent(
+        role="Lost-package investigator",
+        goal="Decide whether a customer's package is likely lost, using only tool data.",
+        backstory="You investigate missing-package reports for an online store. You check the "
+                  "order, the carrier tracking, the warehouse and the customer's history. A "
+                  "package with no carrier scan for 7 or more days is likely lost.",
+        tools=[get_order, get_warehouse_status, get_carrier_tracking, graph_customer_history],
+        llm=MODEL, verbose=False, max_iter=6,
+    )
+    task = Task(
+        description=f"Customer reports order {order_id} never arrived. Investigate with your tools. "
+                    "Reply with ONLY a JSON object with keys: order_id, value, sku, customer_id, "
+                    "carrier, last_scan, days_since_scan, likely_lost (true/false), reasoning.",
+        expected_output="A single JSON object.",
+        agent=agent,
+    )
+    result = Crew(agents=[agent], tasks=[task], verbose=False).kickoff()
+    data = _parse_json(result.raw, {"likely_lost", "reasoning"})
+    # The agent judges; facts the later steps act on come from the system of record.
+    return {**_base(order), "likely_lost": bool(data["likely_lost"]),
+            "reasoning": str(data["reasoning"])}, _tokens(result)
+
+
+def _base(order: dict) -> dict:
+    return {k: order[k] for k in ("order_id", "value", "sku", "customer_id", "customer_name",
+                                  "carrier", "last_scan", "days_since_scan", "shipment_id")}
+
+
+# ── Resolution agent ─────────────────────────────────────────────────────────
+
+POLICY = (
+    "Policy: if the carrier scan shows the package delivered or found, choose close. "
+    "Otherwise, if the SKU is in stock and the customer has fewer than 2 past cases, choose "
+    "replace (good customers get the item, not just money). Otherwise choose refund."
+)
+
+
+def decide(findings: dict, scan: dict | None) -> tuple[dict, int]:
+    if use_stub():
+        if scan and scan.get("status") in ("delivered", "found"):
+            return {"action": "close", "reason": "[stub] carrier scan shows delivered"}, 0
+        hist = graph.customer_history(findings["customer_id"])
+        if fakes.stock_level(findings["sku"]) > 0 and hist["past_cases"] < 2:
+            return {"action": "replace", "reason": "[stub] in stock, good customer"}, 0
+        return {"action": "refund", "reason": "[stub] no stock or repeat claimant"}, 0
+
+    from crewai import Agent, Crew, Task
+    from crewai.tools import tool
+
+    @tool("graph_carrier_loss_rate")
+    def graph_carrier_loss_rate(carrier: str) -> str:
+        """How many shipments this carrier has lost, from the graph."""
+        return json.dumps(graph.carrier_loss_rate(carrier))
+
+    @tool("graph_customer_history")
+    def graph_customer_history(customer_id: str) -> str:
+        """Past support cases and their outcomes for a customer, from the graph."""
+        return json.dumps(graph.customer_history(customer_id))
+
+    @tool("check_stock")
+    def check_stock(sku: str) -> str:
+        """Warehouse stock count for a SKU."""
+        return json.dumps({"sku": sku, "in_stock": fakes.stock_level(sku)})
+
+    agent = Agent(
+        role="Resolution specialist",
+        goal="Choose the right resolution for a lost-package case.",
+        backstory="You resolve lost-package cases. " + POLICY,
+        tools=[graph_carrier_loss_rate, graph_customer_history, check_stock],
+        llm=MODEL, verbose=False, max_iter=6,
+    )
+    task = Task(
+        description=f"Findings: {json.dumps(findings)}\nCarrier scan after waiting: "
+                    f"{json.dumps(scan) if scan else 'none (timed out, no new scan)'}\n"
+                    "Check the carrier loss rate, customer history and stock with your tools. "
+                    + POLICY + " Reply with ONLY a JSON object: "
+                    '{"action": "close" | "replace" | "refund", "reason": "..."}',
+        expected_output="A single JSON object.",
+        agent=agent,
+    )
+    result = Crew(agents=[agent], tasks=[task], verbose=False).kickoff()
+    data = _parse_json(result.raw, {"action", "reason"})
+    if data["action"] not in ("close", "replace", "refund"):
+        raise ValueError(f"invalid action {data['action']!r}")
+    return {"action": data["action"], "reason": str(data["reason"])}, _tokens(result)

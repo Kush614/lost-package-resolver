@@ -1,0 +1,19 @@
+[project]
+name = "lost-package-resolver"
+version = "0.1.0"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "diagrid[crewai]==0.5.0",
+    "fastapi==0.136.1",
+    "uvicorn[standard]==0.46.0",
+    "relate-db==1.6.0",
+    "python-dotenv",
+    "opentelemetry-sdk",
+    "opentelemetry-exporter-otlp-proto-http",
+    "openinference-instrumentation-crewai",
+    "openinference-instrumentation-openai",
+]
+
+[tool.uv]
+package = false
+constraint-dependencies = ["litellm<1.92"]

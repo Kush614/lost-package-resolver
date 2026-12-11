@@ -1,0 +1,13 @@
+version: 1
+common:
+  appLogDestination: console
+  enableAppHealthCheck: false
+  logLevel: info
+apps:
+  - appID: lost-package-resolver
+    appDirPath: ./
+    appPort: 8001
+    appProtocol: http
+    command: ["python", "-m", "app.main"]
+    env:
+      APP_PORT: "8001"

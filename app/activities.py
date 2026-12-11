@@ -72,6 +72,8 @@ def step(fn):
                 raise
             if sp is not None:
                 sp.set_attribute("llm.token_count.total", tokens)
+                print(f">>> TRACE {name} trace_id={sp.get_span_context().trace_id:032x} [run={run_id}]",
+                      flush=True)
         graph.record_step_done(run_id, name, tokens)
         extra = f" tokens={tokens}" if tokens else ""
         print(f">>> STEP {name} DONE [run={run_id} attempt={attempt}]{extra}", flush=True)

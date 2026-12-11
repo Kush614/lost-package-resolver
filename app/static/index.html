@@ -1,195 +1,329 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lost Package Resolver</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js"}}</script>
 <style>
 :root{
-  --pink:#ff90e8; --yellow:#ffc900; --green:#23a094; --red:#dc341e; --blue:#90a8ed; --orange:#f1a15b;
-  --bg:#f4f4f0; --card:#ffffff; --ink:#000000; --muted:#5c5c5c; --line:#000000; --shadow:#000000;
-  --field:#ffffff;
+  --bg:#070a13; --bg2:#0c1222; --glass:rgba(255,255,255,.045); --glass2:rgba(255,255,255,.07);
+  --stroke:rgba(255,255,255,.09); --stroke2:rgba(255,255,255,.16);
+  --text:#e8ecf6; --muted:#8a93a8; --dim:#5b6479;
+  --a1:#7c5cff; --a2:#22d3ee; --ok:#34d399; --bad:#fb7185; --warn:#fbbf24;
+  --grad:linear-gradient(135deg,var(--a1),var(--a2));
+  --shadow:0 20px 60px -20px rgba(0,0,0,.6);
+  --field:rgba(255,255,255,.04);
 }
-[data-theme="dark"]{
-  --bg:#0d0d0d; --card:#1a1a1a; --ink:#ffffff; --muted:#a7a7a7; --line:#ffffff; --shadow:#ff90e8;
-  --field:#000000;
+[data-theme="light"]{
+  --bg:#f3f5fb; --bg2:#e9edf7; --glass:rgba(255,255,255,.75); --glass2:rgba(255,255,255,.95);
+  --stroke:rgba(15,23,42,.08); --stroke2:rgba(15,23,42,.16);
+  --text:#0f172a; --muted:#5b6478; --dim:#94a3b8;
+  --shadow:0 20px 50px -24px rgba(30,41,90,.25); --field:#fff;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;font-size:15px}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(900px 500px at 10% -10%,rgba(124,92,255,.22),transparent 60%),radial-gradient(800px 500px at 100% 0%,rgba(34,211,238,.14),transparent 60%),radial-gradient(700px 600px at 50% 120%,rgba(124,92,255,.10),transparent 60%)}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
-header{display:flex;align-items:center;gap:14px;padding:14px 24px;border-bottom:3px solid var(--line);background:var(--pink);color:#000;position:sticky;top:0;z-index:5}
-.logo{font-weight:700;font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
-.logo .box{width:34px;height:34px;border:3px solid #000;background:var(--yellow);display:grid;place-items:center;box-shadow:3px 3px 0 #000;font-size:18px}
-.spacer{flex:1}
-.pill{border:2px solid #000;border-radius:999px;padding:5px 12px;font-weight:700;font-size:13px;background:#fff;color:#000;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.dot{width:10px;height:10px;border-radius:50%;border:2px solid #000;background:var(--green)}
-.pill.down{background:var(--red);color:#fff}.pill.down .dot{background:#fff}
-button,.btn{font:inherit;font-weight:700;border:3px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px;cursor:pointer;box-shadow:4px 4px 0 var(--shadow);transition:transform .08s,box-shadow .08s;border-radius:4px}
-button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--shadow)}
-button:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--shadow)}
-button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:2px 2px 0 var(--shadow)}
-button.primary{background:var(--pink);color:#000}
-button.yellow{background:var(--yellow);color:#000}
-button.danger{background:var(--red);color:#fff}
-button.small{padding:6px 10px;font-size:13px;box-shadow:3px 3px 0 var(--shadow)}
-header button{border-color:#000;box-shadow:3px 3px 0 #000;background:#fff;color:#000}
-main{display:grid;grid-template-columns:400px 1fr;gap:24px;padding:24px;max-width:1500px;margin:0 auto}
-@media(max-width:1000px){main{grid-template-columns:1fr}}
-.card{background:var(--card);border:3px solid var(--line);box-shadow:6px 6px 0 var(--shadow);border-radius:6px;padding:18px;margin-bottom:24px}
-.card h2{margin:0 0 12px;font-size:19px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
-.card h3{margin:16px 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.tabs{display:flex;gap:0;margin-bottom:14px;border:3px solid var(--line);border-radius:4px;overflow:hidden}
-.tabs button{flex:1;border:0;box-shadow:none;border-radius:0;background:var(--card)}
-.tabs button+button{border-left:3px solid var(--line)}
-.tabs button.on{background:var(--yellow);color:#000}
-.tabs button:hover{transform:none;box-shadow:none}
-label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px}
-input,select{width:100%;font:inherit;padding:9px 10px;border:3px solid var(--line);background:var(--field);color:var(--ink);border-radius:4px}
-input:focus,select:focus{outline:none;box-shadow:3px 3px 0 var(--pink)}
-.row{display:flex;gap:10px;align-items:center}
-.row>*{flex:1}
-.orders{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;padding:2px 6px 6px 2px}
-.order{border:2px solid var(--line);padding:9px 11px;border-radius:4px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 8px;background:var(--card)}
-.order:hover{background:color-mix(in srgb,var(--pink) 25%,var(--card))}
-.order.on{background:var(--pink);color:#000;box-shadow:3px 3px 0 var(--shadow)}
-.order .t{font-weight:700}.order .s{font-size:12px;opacity:.8}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.chip{border:2px solid var(--line);border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;background:var(--card)}
-.chip:hover{background:var(--yellow);color:#000}
-.toggle{display:flex;align-items:center;gap:10px;margin:8px 0}
-.toggle input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink);margin:0}
-.toggle input[type=number]{width:70px;flex:none;padding:5px 8px}
-.toggle span{flex:1;font-weight:500}
-.badge{display:inline-block;border:2px solid #000;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700;background:#fff;color:#000;text-transform:uppercase;letter-spacing:.03em}
-.b-running,.b-pending,.b-scheduled{background:var(--yellow)}
-.b-completed,.b-done{background:var(--green);color:#fff}
-.b-failed,.b-terminated{background:var(--red);color:#fff}
-.b-new{background:#fff}
-.b-retry{background:var(--pink)}
-.b-live{background:var(--red);color:#fff}.b-test{background:var(--blue)}.b-seed{background:#ddd}
-.casehead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.casehead .id{font-size:28px;font-weight:700;letter-spacing:-.03em}
-.step-now{font-size:15px;margin:6px 0 14px;color:var(--muted)}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
-@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
-.stat{border:3px solid var(--line);border-radius:6px;padding:12px;background:var(--card);box-shadow:4px 4px 0 var(--shadow)}
-.stat .n{font-size:40px;font-weight:700;line-height:1}
-.stat .l{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:6px}
-.stat.good{background:var(--green);color:#fff}.stat.good .l{color:#fff}
-.stat.bad{background:var(--red);color:#fff}.stat.bad .l{color:#fff}
-.steps{display:flex;flex-direction:column;gap:0;border:3px solid var(--line);border-radius:6px;overflow:hidden}
-.step{display:grid;grid-template-columns:34px 1fr auto auto auto;align-items:center;gap:10px;padding:10px 12px;background:var(--card)}
-.step+.step{border-top:2px solid var(--line)}
-.step .num{width:28px;height:28px;border:2px solid var(--line);border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px}
-.step .nm{font-weight:700}
-.step .err{grid-column:2/-1;font-size:12px;color:var(--red);font-weight:500}
-.step .tok{font-size:12px;color:var(--muted)}
-.banner{border:3px solid #000;background:var(--red);color:#fff;padding:14px 16px;border-radius:6px;font-weight:700;margin-bottom:18px;box-shadow:6px 6px 0 #000;display:none}
-.banner code{background:#000;color:var(--yellow);padding:2px 6px;border-radius:3px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-@media(max-width:1200px){.grid2{grid-template-columns:1fr}}
-.events{list-style:none;margin:0;padding:0;border-left:3px solid var(--line);margin-left:8px}
-.events li{position:relative;padding:4px 0 10px 16px;font-size:13px}
-.events li::before{content:"";position:absolute;left:-9px;top:8px;width:12px;height:12px;border:3px solid var(--line);background:var(--pink);border-radius:50%}
-.events .when{font-size:11px;color:var(--muted)}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
-.kv b{font-weight:700}
-.empty{color:var(--muted);text-align:center;padding:40px 10px;border:3px dashed var(--line);border-radius:6px}
-.cases{display:flex;flex-direction:column;gap:6px}
-.caserow{display:flex;justify-content:space-between;align-items:center;border:2px solid var(--line);padding:7px 10px;border-radius:4px;cursor:pointer;font-size:13px}
-.caserow:hover{background:var(--yellow);color:#000}
-.toast{position:fixed;bottom:20px;right:20px;border:3px solid #000;background:var(--yellow);color:#000;padding:12px 16px;font-weight:700;box-shadow:5px 5px 0 #000;border-radius:6px;display:none;max-width:420px;z-index:9}
 a{color:inherit}
-.outcome{font-size:22px;font-weight:700}
+nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:14px 28px;backdrop-filter:blur(18px);background:color-mix(in srgb,var(--bg) 70%,transparent);border-bottom:1px solid var(--stroke)}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:17px;letter-spacing:-.02em}
+.brand small{display:block;font-weight:500;font-size:12px;color:var(--muted);letter-spacing:0}
+.mark{width:36px;height:36px;border-radius:10px;background:var(--grad);display:grid;place-items:center;box-shadow:0 8px 24px -6px rgba(124,92,255,.6)}
+.spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;border:1px solid var(--stroke2);background:var(--glass);font-size:13px;font-weight:600;white-space:nowrap}
+.chip .d{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(52,211,153,.18)}
+.chip.down .d{background:var(--bad);box-shadow:0 0 0 4px rgba(251,113,133,.2);animation:pulse 1s infinite}
+.chip.down{color:var(--bad);border-color:rgba(251,113,133,.4)}
+@keyframes pulse{50%{opacity:.35}}
+.iconbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--stroke2);background:var(--glass);color:var(--text);cursor:pointer;display:grid;place-items:center;font-size:16px}
+.wrap{max-width:1480px;margin:0 auto;padding:24px 28px 60px}
+.grid{display:grid;grid-template-columns:380px 1fr 400px;gap:20px;margin-top:20px}
+@media(max-width:1300px){.grid{grid-template-columns:380px 1fr}.col3{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:20px}}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.col3{grid-template-columns:1fr}}
+.card{background:var(--glass);border:1px solid var(--stroke);border-radius:20px;padding:20px;box-shadow:var(--shadow);backdrop-filter:blur(20px)}
+.card+.card{margin-top:20px}
+.col3 .card+.card{margin-top:0}
+@media(min-width:1301px){.col3 .card+.card{margin-top:20px}}
+.card h2{margin:0 0 4px;font-size:15px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.card .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.hero{position:relative;height:340px;border-radius:24px;overflow:hidden;border:1px solid var(--stroke);background:linear-gradient(160deg,var(--bg2),var(--bg));box-shadow:var(--shadow)}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero .ov{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;pointer-events:none;padding:28px}
+@media(max-width:1100px){.hero{height:auto}.hero .ov{position:relative;grid-template-columns:1fr}#scene{opacity:.45}}
+.hero .left{display:flex;flex-direction:column;justify-content:space-between;max-width:440px}
+.hero h1{margin:6px 0 4px;font-size:44px;line-height:1;font-weight:800;letter-spacing:-.04em}
+.hero h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .now{color:var(--muted);font-size:15px;min-height:22px}
+.status{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--stroke2);background:var(--glass2)}
+.s-running,.s-pending,.s-scheduled{color:var(--a2);border-color:rgba(34,211,238,.4)}
+.s-completed{color:var(--ok);border-color:rgba(52,211,153,.4)}
+.s-failed,.s-terminated,.s-down{color:var(--bad);border-color:rgba(251,113,133,.4)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:center;justify-self:end;width:min(420px,100%);pointer-events:auto;perspective:900px}
+@media(max-width:1100px){.stats{justify-self:start;margin-top:18px}}
+.stat{border-radius:16px;padding:14px 16px;background:color-mix(in srgb,var(--bg) 55%,transparent);border:1px solid var(--stroke2);backdrop-filter:blur(14px);transform-style:preserve-3d;transition:transform .15s ease,border-color .3s}
+.stat .n{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.stat .l{font-size:12px;color:var(--muted);font-weight:500}
+.stat.good{border-color:rgba(52,211,153,.55)}.stat.good .n{color:var(--ok)}
+.stat.bad{border-color:rgba(251,113,133,.6)}.stat.bad .n{color:var(--bad)}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:12px;border:1px solid var(--stroke2);background:var(--glass2);color:var(--text);font-weight:600;font-size:14px;transition:transform .12s,box-shadow .2s,background .2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px -10px rgba(124,92,255,.5)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.primary{background:var(--grad);border:0;color:#fff;box-shadow:0 12px 30px -10px rgba(124,92,255,.7)}
+.btn.danger{color:var(--bad);border-color:rgba(251,113,133,.4)}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:10px}
+.btn.block{width:100%;padding:13px 16px;font-size:15px}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:12px 0 6px}
+input,select{width:100%;font:inherit;font-size:14px;padding:10px 12px;border-radius:12px;border:1px solid var(--stroke2);background:var(--field);color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus{border-color:var(--a1);box-shadow:0 0 0 4px rgba(124,92,255,.18)}
+select option{background:var(--bg2)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.seg{display:flex;padding:4px;border-radius:14px;background:var(--field);border:1px solid var(--stroke);margin-bottom:14px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);padding:8px 6px;border-radius:10px;font-weight:600;font-size:13px}
+.seg button.on{background:var(--glass2);color:var(--text);box-shadow:0 4px 14px -6px rgba(0,0,0,.4);border:1px solid var(--stroke2)}
+.list{display:flex;flex-direction:column;gap:8px;max-height:290px;overflow:auto;padding-right:4px}
+.list::-webkit-scrollbar{width:6px}.list::-webkit-scrollbar-thumb{background:var(--stroke2);border-radius:3px}
+.order{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:11px 13px;border-radius:14px;border:1px solid var(--stroke);background:var(--field);cursor:pointer;transition:border-color .2s,background .2s}
+.order:hover{border-color:var(--stroke2)}
+.order.on{border-color:var(--a1);background:linear-gradient(135deg,rgba(124,92,255,.16),rgba(34,211,238,.08))}
+.order .t{font-weight:600;font-size:14px}.order .p{font-weight:700}
+.order .s{font-size:12px;color:var(--muted)}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--glass2);border:1px solid var(--stroke)}
+.tag.lost,.tag.failure,.tag.return_to_sender{color:var(--bad)}.tag.delivered{color:var(--ok)}.tag.in_transit,.tag.pre_transit{color:var(--a2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--stroke2);background:var(--field);cursor:pointer;color:var(--muted)}
+.pill:hover{color:var(--text);border-color:var(--a1)}
+.drop{position:relative;border:1.5px dashed var(--stroke2);border-radius:16px;padding:22px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;background:var(--field)}
+.drop:hover,.drop.over{border-color:var(--a1);background:rgba(124,92,255,.08)}
+.drop .ic{width:46px;height:46px;margin:0 auto 10px;border-radius:14px;background:var(--grad);display:grid;place-items:center;color:#fff;font-size:22px}
+.drop b{display:block;font-size:14px}.drop span{font-size:12px;color:var(--muted)}
+.preview{display:none;margin-top:12px;border-radius:14px;overflow:hidden;border:1px solid var(--stroke2);position:relative}
+.preview img{display:block;width:100%;max-height:220px;object-fit:contain;background:#000}
+.scan{position:absolute;left:0;right:0;height:3px;background:var(--grad);box-shadow:0 0 18px 4px rgba(34,211,238,.6);top:0;animation:scan 1.4s ease-in-out infinite;display:none}
+@keyframes scan{50%{top:calc(100% - 3px)}}
+.found{display:none;margin-top:12px;padding:12px;border-radius:14px;border:1px solid rgba(52,211,153,.35);background:rgba(52,211,153,.08);font-size:13px}
+.tg{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px}
+.tg input[type=checkbox]{appearance:none;width:38px;height:22px;border-radius:999px;background:var(--stroke2);position:relative;cursor:pointer;flex:none;padding:0;border:0;transition:background .2s}
+.tg input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
+.tg input[type=checkbox]:checked{background:var(--a1)}
+.tg input[type=checkbox]:checked::after{left:19px}
+.tg span{flex:1}.tg input[type=number]{width:64px;flex:none;padding:6px 8px;text-align:center}
+.tl{position:relative;margin:4px 0 0;padding:0;list-style:none}
+.tl li{position:relative;display:grid;grid-template-columns:34px 1fr auto;gap:12px;padding:10px 0;align-items:start}
+.tl li::before{content:"";position:absolute;left:16px;top:38px;bottom:-10px;width:2px;background:var(--stroke)}
+.tl li:last-child::before{display:none}
+.node{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:14px;border:1px solid var(--stroke2);background:var(--field);position:relative;z-index:1}
+.node.done{background:rgba(52,211,153,.15);border-color:rgba(52,211,153,.5);color:var(--ok)}
+.node.running{background:rgba(34,211,238,.15);border-color:var(--a2);color:var(--a2);animation:glow 1.2s ease-in-out infinite}
+.node.failed{background:rgba(251,113,133,.15);border-color:rgba(251,113,133,.5);color:var(--bad)}
+@keyframes glow{50%{box-shadow:0 0 0 6px rgba(34,211,238,.15)}}
+.tl .nm{font-weight:600;font-size:14px}
+.tl .meta{font-size:12px;color:var(--muted);margin-top:2px}
+.tl .err{font-size:12px;color:var(--bad);margin-top:4px}
+.tl .err.past{color:var(--dim)}
+.att{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid var(--stroke2);color:var(--muted);white-space:nowrap}
+.att.retry{color:var(--warn);border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.08)}
+.empty{color:var(--muted);text-align:center;padding:30px 10px;font-size:14px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:14px;margin:0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:500;word-break:break-word}
+.ev{list-style:none;margin:14px 0 0;padding:0}
+.ev li{position:relative;padding:0 0 12px 22px;font-size:13px}
+.ev li::before{content:"";position:absolute;left:4px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--a2);box-shadow:0 0 0 4px rgba(34,211,238,.15)}
+.ev li::after{content:"";position:absolute;left:7.5px;top:18px;bottom:0;width:1px;background:var(--stroke2)}
+.ev li:last-child::after{display:none}
+.ev .w{color:var(--muted);font-size:12px}
+.src{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase}
+.src.live{background:rgba(251,113,133,.15);color:var(--bad)}.src.test{background:rgba(34,211,238,.14);color:var(--a2)}.src.seed{background:var(--glass2);color:var(--muted)}
+.agent{padding:14px;border-radius:14px;background:var(--field);border:1px solid var(--stroke);margin-top:10px}
+.agent .who{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
+.agent .av{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:14px;background:var(--grad);color:#fff}
+.agent .verdict{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:8px 0 4px;text-transform:capitalize}
+.agent p{margin:0;color:var(--muted);font-size:13px}
+.cases{display:flex;flex-direction:column;gap:6px}
+.caserow{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:12px;border:1px solid var(--stroke);background:var(--field);cursor:pointer;font-size:13px}
+.caserow:hover{border-color:var(--a1)}
+.banner{display:none;margin-top:16px;padding:14px 18px;border-radius:16px;border:1px solid rgba(251,113,133,.45);background:rgba(251,113,133,.1);color:var(--text);font-size:14px}
+.banner code{font-family:"JetBrains Mono",monospace;background:rgba(0,0,0,.35);padding:2px 7px;border-radius:6px;color:var(--warn)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--glass2);border:1px solid var(--stroke2);backdrop-filter:blur(20px);box-shadow:var(--shadow);font-weight:600;font-size:14px;transition:all .25s;z-index:50;max-width:560px;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo"><div class="box">📦</div>Lost Package Resolver</div>
-  <span class="pill" style="background:var(--yellow)">durable · won't quit</span>
+<nav>
+  <div class="brand"><div class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg></div>
+    <div>Lost Package Resolver<small>Durable support agent · CrewAI × Diagrid × Relate</small></div></div>
   <div class="spacer"></div>
-  <span id="worker" class="pill"><span class="dot"></span><span id="workerTxt">checking…</span></span>
-  <button id="theme" class="small" title="Toggle light/dark">◐ Dark</button>
-</header>
+  <span id="worker" class="chip"><span class="d"></span><span id="workerTxt">Connecting…</span></span>
+  <button id="theme" class="iconbtn" title="Toggle theme">☾</button>
+</nav>
 
-<main>
-  <section>
-    <div class="card">
-      <h2>Report a missing package</h2>
-      <div class="tabs"><button id="tabSeed" class="on">Store orders</button><button id="tabReal">Real tracking #</button></div>
-
-      <div id="paneSeed">
-        <div id="orders" class="orders"><div class="empty">loading orders…</div></div>
-      </div>
-
-      <div id="paneReal" style="display:none">
-        <label>Tracking number</label>
-        <input id="tCode" class="mono" placeholder="9400 1000 0000 0000 0000 00">
-        <div class="chips" title="EasyPost sandbox numbers (test key)">
-          <span class="chip" data-ez="EZ1000000001">EZ1 pre-transit</span>
-          <span class="chip" data-ez="EZ2000000002">EZ2 in transit</span>
-          <span class="chip" data-ez="EZ4000000004">EZ4 delivered</span>
-          <span class="chip" data-ez="EZ5000000005">EZ5 returned</span>
-          <span class="chip" data-ez="EZ6000000006">EZ6 failure</span>
-          <span class="chip" data-ez="EZ7000000007">EZ7 unknown</span>
+<div class="wrap">
+  <section class="hero">
+    <canvas id="scene"></canvas>
+    <div class="ov">
+      <div class="left">
+        <div>
+          <div class="eyebrow">Workflow instance</div>
+          <h1><span id="hId" class="g">No case yet</span></h1>
+          <div style="display:flex;gap:8px;align-items:center;margin:10px 0 6px;flex-wrap:wrap"><span id="hStatus" class="status">idle</span><span id="hOrder" class="chip" style="display:none"></span></div>
+          <div id="hNow" class="now">Open a case on the left. Kill the worker whenever you like: the run survives.</div>
         </div>
-        <div class="row">
-          <div><label>Carrier</label>
-            <select id="tCarrier"><option value="auto">Auto-detect</option><option>USPS</option><option>UPS</option><option>FedEx</option><option>DHLExpress</option><option>OnTrac</option><option>AmazonShipping</option></select></div>
-          <div><label>Order value $</label><input id="tValue" type="number" value="59.00" step="0.01"></div>
+        <div class="actions" id="actions" style="opacity:.35;pointer-events:none">
+          <button class="btn sm" onclick="act('scan')">📡 Send carrier scan</button>
+          <button class="btn sm" id="btnReal" onclick="act('real')">↻ Re-check carrier</button>
+          <button class="btn sm" onclick="act('attach')">⧉ Re-send same ID</button>
+          <button class="btn sm danger" onclick="act('kill')">✕ Kill worker</button>
         </div>
-        <label>Item</label><input id="tItem" value="Wireless headphones">
-        <label>Customer</label><input id="tCust" value="Jordan Lee">
-        <div style="margin-top:14px"><button id="addReal" class="yellow">Check carrier & add order</button></div>
-        <div id="realResult" style="margin-top:12px"></div>
       </div>
-
-      <h3>Open case</h3>
-      <label>Case ID (the workflow instance ID)</label>
-      <input id="caseId" class="mono">
-      <label>Wait for carrier scan (seconds)</label>
-      <input id="scanWait" type="number" value="45" min="5">
-      <div class="toggle"><input type="checkbox" id="k1" checked><span>Kill worker during scan wait after</span><input type="number" id="k1s" value="8"><span style="flex:none">s</span></div>
-      <div class="toggle"><input type="checkbox" id="k2" checked><span>Kill worker mid-refund after</span><input type="number" id="k2s" value="3"><span style="flex:none">s</span></div>
-      <div style="margin-top:14px"><button id="open" class="primary" style="width:100%;font-size:17px">Open case →</button></div>
-    </div>
-
-    <div class="card">
-      <h2>Recent cases</h2>
-      <div id="cases" class="cases"><div class="empty" style="padding:14px">none yet</div></div>
+      <div class="stats" id="stats">
+        <div class="stat" data-k="refunds"><div class="n">–</div><div class="l">Refunds at payment provider</div></div>
+        <div class="stat" data-k="nodes"><div class="n">–</div><div class="l">Refund nodes in graph</div></div>
+        <div class="stat" data-k="notes"><div class="n">–</div><div class="l">Customer notifications</div></div>
+        <div class="stat" data-k="claims"><div class="n">–</div><div class="l">Carrier claim API calls</div></div>
+      </div>
     </div>
   </section>
+  <div id="banner" class="banner"><b>Worker is down.</b> The workflow's state is safe in Diagrid Catalyst. Run <code>scripts/worker.sh</code> and this same run resumes from its last completed step.</div>
 
-  <section>
-    <div id="banner" class="banner">⚠ Worker is DOWN. The workflow's state is safe in Diagrid Catalyst. Restart it with <code>scripts/worker.sh</code> and this same run resumes from its last completed step.</div>
-
-    <div id="caseView" class="card">
-      <div class="empty">Pick an order and open a case. Kill the worker whenever you like.</div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>New case</h2><div class="sub">A customer says their package never arrived.</div>
+        <div class="seg"><button data-tab="orders" class="on">Orders</button><button data-tab="track">Tracking #</button><button data-tab="photo">Label photo</button></div>
+        <div data-pane="orders"><div id="orders" class="list"><div class="empty">Loading orders…</div></div></div>
+        <div data-pane="track" style="display:none">
+          <label>Tracking number</label>
+          <input id="tCode" class="mono" placeholder="9400 1000 0000 0000 0000 00">
+          <div class="chips">
+            <span class="pill" data-ez="EZ2000000002">EZ2 · in transit</span><span class="pill" data-ez="EZ4000000004">EZ4 · delivered</span>
+            <span class="pill" data-ez="EZ5000000005">EZ5 · returned</span><span class="pill" data-ez="EZ6000000006">EZ6 · failure</span>
+          </div>
+          <div class="row"><div><label>Carrier</label><select id="tCarrier"><option value="auto">Auto-detect</option><option>USPS</option><option>UPS</option><option>FedEx</option><option>DHLExpress</option><option>OnTrac</option><option>AmazonShipping</option></select></div>
+            <div><label>Value ($)</label><input id="tValue" type="number" value="59" step="0.01"></div></div>
+          <div class="row"><div><label>Item</label><input id="tItem" value="Wireless headphones"></div><div><label>Customer</label><input id="tCust" value="Jordan Lee"></div></div>
+          <div style="margin-top:14px"><button id="addReal" class="btn block">Check carrier &amp; add order</button></div>
+        </div>
+        <div data-pane="photo" style="display:none">
+          <div id="drop" class="drop"><div class="ic">⇪</div><b>Drop a label or receipt photo</b><span>PNG or JPG · read by GPT-4o vision</span>
+            <input id="file" type="file" accept="image/*" style="display:none"></div>
+          <div class="chips" style="justify-content:center"><span class="pill" id="sample">Try the sample USPS label</span></div>
+          <div id="preview" class="preview"><img id="pimg" alt="label preview"><div id="scanline" class="scan"></div></div>
+          <div id="found" class="found"></div>
+        </div>
+        <label style="margin-top:18px">Case ID <span style="color:var(--dim)">· the workflow instance ID</span></label>
+        <input id="caseId" class="mono">
+        <label>Wait for carrier scan (seconds)</label>
+        <input id="scanWait" type="number" value="45" min="5">
+        <div class="tg"><input type="checkbox" id="k1" checked><span>Kill worker during scan wait</span><input type="number" id="k1s" value="8"></div>
+        <div class="tg"><input type="checkbox" id="k2" checked><span>Kill worker mid-refund</span><input type="number" id="k2s" value="3"></div>
+        <div style="margin-top:16px"><button id="open" class="btn primary block">Open case →</button></div>
+      </div>
+      <div class="card"><h2>Recent cases</h2><div class="sub">Click to inspect.</div><div id="cases" class="cases"><div class="empty">None yet</div></div></div>
     </div>
-
-    <div class="grid2">
-      <div class="card" id="trackCard"><h2>Carrier tracking</h2><div class="empty" style="padding:14px">—</div></div>
-      <div class="card" id="decisionCard"><h2>Agents</h2><div class="empty" style="padding:14px">—</div></div>
+    <div>
+      <div class="card" style="min-height:100%">
+        <h2>Durable workflow</h2><div class="sub">Each step is a Dapr activity. Completed steps are never re-run after a crash.</div>
+        <ul id="tl" class="tl"><li><div class="node">·</div><div class="empty" style="text-align:left;padding:6px 0">Waiting for a case…</div><div></div></li></ul>
+      </div>
     </div>
-  </section>
-</main>
+    <div class="col3">
+      <div class="card" id="trackCard"><h2>Carrier tracking</h2><div class="sub">Live from EasyPost when the order has a real tracking number.</div><div class="empty">—</div></div>
+      <div class="card" id="agentCard"><h2>Agents</h2><div class="sub">Two CrewAI agents make the judgment calls.</div><div class="empty">—</div></div>
+    </div>
+  </div>
+</div>
 <div id="toast" class="toast"></div>
 
+<script type="module">
+try {
+  const THREE = await import("three");
+  const canvas = document.getElementById("scene");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+  cam.position.set(0, 1.6, 8.5);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 0.9));
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(4, 6, 5); scene.add(key);
+  const rim = new THREE.PointLight(0x7c5cff, 40, 20); rim.position.set(-3, 2, -2); scene.add(rim);
+  const glow = new THREE.PointLight(0x22d3ee, 25, 14); glow.position.set(2.5, -1, 3); scene.add(glow);
+
+  const parcel = new THREE.Group(); scene.add(parcel);
+  parcel.add(new THREE.Mesh(new THREE.BoxGeometry(2, 1.35, 1.5), new THREE.MeshStandardMaterial({ color: 0xc89b62, roughness: .85 })));
+  const tapeMat = new THREE.MeshStandardMaterial({ color: 0xe8d6a8, roughness: .35, transparent: true, opacity: .92 });
+  parcel.add(new THREE.Mesh(new THREE.BoxGeometry(2.02, 1.37, .34), tapeMat));
+  parcel.add(new THREE.Mesh(new THREE.BoxGeometry(.34, 1.37, 1.52), tapeMat));
+  const lc = document.createElement("canvas"); lc.width = 256; lc.height = 160; const g = lc.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 160); g.fillStyle = "#111"; g.font = "bold 22px Inter, sans-serif"; g.fillText("PRIORITY", 16, 34);
+  g.font = "13px monospace"; g.fillText("DURABLE · NO RETRY TWICE", 16, 56);
+  for (let x = 16; x < 240; x += 3 + (x * 7 % 5)) g.fillRect(x, 70, (x % 3) + 1, 54);
+  g.font = "12px monospace"; g.fillText("EZ6000000006", 70, 146);
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(.95, .6), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(lc), roughness: .6 }));
+  label.position.set(-.45, .1, .76); parcel.add(label);
+
+  const ringGroup = new THREE.Group(); scene.add(ringGroup);
+  const markers = [];
+  for (let i = 0; i < 8; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(.09, 24, 24), new THREE.MeshStandardMaterial({ color: 0x3a4256, emissive: 0x000000, roughness: .3 }));
+    const a = i / 8 * Math.PI * 2; m.position.set(Math.cos(a) * 2.35, Math.sin(a * 2) * .15, Math.sin(a) * 2.35);
+    ringGroup.add(m); markers.push(m);
+  }
+  const orbit = new THREE.Mesh(new THREE.TorusGeometry(2.35, .006, 8, 160), new THREE.MeshBasicMaterial({ color: 0x7c5cff, transparent: true, opacity: .35 }));
+  orbit.rotation.x = Math.PI / 2; ringGroup.add(orbit);
+  const pg = new THREE.BufferGeometry(); const N = 600; const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { pos[i*3] = (Math.random()-.5)*18; pos[i*3+1] = (Math.random()-.5)*8; pos[i*3+2] = (Math.random()-.5)*10 - 3; }
+  pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0x8b7bff, size: .03, transparent: true, opacity: .7 })); scene.add(pts);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .25 }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = -1.35; scene.add(shadow);
+
+  const C = { idle: 0x7c5cff, running: 0x22d3ee, down: 0xfb7185, completed: 0x34d399, failed: 0xfb7185 };
+  let state = { mode: "idle", done: 0 }, tiltT = 0, mx = 0, my = 0;
+  window.scene3d = { set(s) { state = { ...state, ...s }; } };
+  addEventListener("pointermove", e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+  function resize() { const r = canvas.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix();
+    const x = r.width > 1100 ? 0 : 1.8; parcel.position.x = x; ringGroup.position.x = x; shadow.position.x = x; }
+  addEventListener("resize", resize); resize();
+  const clock = new THREE.Clock(); const tmp = new THREE.Color();
+  (function loop() {
+    const t = clock.getElapsedTime(), mode = state.mode, down = mode === "down";
+    tmp.setHex(C[mode] || C.idle); glow.color.lerp(tmp, .05); orbit.material.color.lerp(tmp, .05);
+    tiltT += ((down ? 1 : 0) - tiltT) * .04;
+    parcel.rotation.y += (mode === "running" ? .9 : mode === "completed" ? .25 : down ? 0 : .35) * .016;
+    parcel.rotation.z = tiltT * .45 + Math.sin(t * 1.3) * .02 * (1 - tiltT);
+    parcel.rotation.x = .12 + my * .25 * (1 - tiltT);
+    parcel.position.y = (1 - tiltT) * (Math.sin(t * 1.6) * .12 + (mode === "running" ? .1 : 0)) - tiltT * .55;
+    shadow.scale.setScalar(1 - parcel.position.y * .25);
+    ringGroup.rotation.y += down ? .001 : .004 + (mode === "running" ? .006 : 0);
+    ringGroup.rotation.x = Math.sin(t * .3) * .08 + my * .1;
+    markers.forEach((m, i) => { const lit = i < state.done, cur = mode === "running" && i === state.done;
+      m.material.emissive.setHex(lit ? (down ? C.down : C.completed) : cur ? C.running : 0x000000);
+      m.material.emissiveIntensity = lit ? 1.4 : cur ? 1 + Math.sin(t * 6) : 0; m.scale.setScalar(lit ? 1.25 : 1); });
+    pts.rotation.y = t * .015 + mx * .1;
+    rim.intensity = down ? 40 + Math.sin(t * 20) * 25 : 40;
+    cam.position.x += (mx * .8 - cam.position.x) * .03; cam.lookAt(0, 0, 0);
+    renderer.render(scene, cam); requestAnimationFrame(loop);
+  })();
+} catch (e) { console.warn("3D scene unavailable", e); document.getElementById("scene").style.display = "none"; }
+</script>
+
 <script>
-const $ = s => document.querySelector(s);
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const QS = new URLSearchParams(location.search);
 let selectedOrder = "order-77", currentCase = QS.get("case") || localStorage.getItem("lpr.case") || null, workerUp = null;
 
-// theme
-const setTheme = t => { document.documentElement.dataset.theme = t; $("#theme").textContent = t === "dark" ? "◑ Light" : "◐ Dark"; localStorage.setItem("lpr.theme", t); };
-setTheme(QS.get("theme") || localStorage.getItem("lpr.theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+const setTheme = t => { document.documentElement.dataset.theme = t; $("#theme").textContent = t === "dark" ? "☀" : "☾"; localStorage.setItem("lpr.theme", t); };
+setTheme(QS.get("theme") || localStorage.getItem("lpr.theme") || "dark");
 $("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 
-function toast(msg, ms = 3500) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); }
+function toast(msg, ms = 3800) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), ms); }
 async function api(path, opts = {}) {
   const r = await fetch(path, { headers: { "content-type": "application/json" }, ...opts });
   const body = await r.json().catch(() => ({}));
@@ -199,39 +333,72 @@ async function api(path, opts = {}) {
 const newId = () => "case-" + Math.floor(1000 + Math.random() * 9000);
 $("#caseId").value = newId();
 
-// tabs
-$("#tabSeed").onclick = () => { $("#tabSeed").classList.add("on"); $("#tabReal").classList.remove("on"); $("#paneSeed").style.display = ""; $("#paneReal").style.display = "none"; };
-$("#tabReal").onclick = () => { $("#tabReal").classList.add("on"); $("#tabSeed").classList.remove("on"); $("#paneReal").style.display = ""; $("#paneSeed").style.display = "none"; };
-document.querySelectorAll("[data-ez]").forEach(c => c.onclick = () => { $("#tCode").value = c.dataset.ez; $("#tCarrier").value = "USPS"; });
+function tab(name) { $$(".seg button").forEach(b => b.classList.toggle("on", b.dataset.tab === name)); $$("[data-pane]").forEach(p => p.style.display = p.dataset.pane === name ? "" : "none"); }
+$$(".seg button").forEach(b => b.onclick = () => tab(b.dataset.tab));
+$$("[data-ez]").forEach(c => c.onclick = () => { $("#tCode").value = c.dataset.ez; $("#tCarrier").value = "USPS"; });
+$$(".stat").forEach(el => { el.onmousemove = e => { const r = el.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+  el.style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 14}deg) translateZ(6px)`; }; el.onmouseleave = () => el.style.transform = ""; });
 
 async function loadOrders() {
   try {
     const orders = await api("/orders");
     $("#orders").innerHTML = orders.map(o => `
       <div class="order ${o.order_id === selectedOrder ? "on" : ""}" data-id="${esc(o.order_id)}">
-        <div class="t">${esc(o.item || o.order_id)}</div><div class="t">$${Number(o.value).toFixed(2)}</div>
-        <div class="s mono">${esc(o.order_id)} · ${esc(o.customer)} · ${esc(o.carrier)}${o.tracking_code ? " · " + esc(o.tracking_code) : ""}</div>
-        <div class="s">${esc(o.shipment_status)}${o.cases ? " · " + o.cases + " case(s)" : ""}</div>
+        <div class="t">${esc(o.item || o.order_id)}</div><div class="p">$${Number(o.value).toFixed(2)}</div>
+        <div class="s"><span class="mono">${esc(o.order_id)}</span> · ${esc(o.customer)} · ${esc(o.carrier)}</div>
+        <div><span class="tag ${esc(o.shipment_status)}">${esc(String(o.shipment_status).replace(/_/g, " "))}</span></div>
       </div>`).join("");
-    document.querySelectorAll(".order").forEach(el => el.onclick = () => { selectedOrder = el.dataset.id; loadOrders(); });
-  } catch (e) { /* worker down: keep last list */ }
+    $$(".order").forEach(el => el.onclick = () => { selectedOrder = el.dataset.id; loadOrders(); });
+  } catch (e) {}
 }
 
 $("#addReal").onclick = async () => {
   const btn = $("#addReal"); btn.disabled = true; btn.textContent = "Checking carrier…";
   try {
-    const r = await api("/orders", { method: "POST", body: JSON.stringify({
-      tracking_code: $("#tCode").value, carrier: $("#tCarrier").value, item: $("#tItem").value,
-      value: parseFloat($("#tValue").value || "0"), customer_name: $("#tCust").value }) });
-    selectedOrder = r.order.order_id;
-    $("#realResult").innerHTML = `<div class="order on"><div class="t">${esc(r.order.item)}</div><div class="t">$${Number(r.order.value).toFixed(2)}</div>
-      <div class="s mono">${esc(r.order.order_id)} · ${esc(r.tracking.carrier)} · ${esc(r.tracking.tracking_code)}</div>
-      <div class="s">carrier says: <b>${esc(r.tracking.status)}</b> ${r.tracking.source === "easypost-live" ? "(LIVE)" : "(sandbox)"}</div></div>`;
-    renderTracking(r.tracking);
-    loadOrders(); toast(`Added ${r.order.order_id}: carrier status ${r.tracking.status}`);
-  } catch (e) { toast("✗ " + e.message, 6000); }
+    const r = await api("/orders", { method: "POST", body: JSON.stringify({ tracking_code: $("#tCode").value, carrier: $("#tCarrier").value,
+      item: $("#tItem").value, value: parseFloat($("#tValue").value || "0"), customer_name: $("#tCust").value }) });
+    selectedOrder = r.order.order_id; renderTracking(r.tracking); loadOrders(); tab("orders");
+    toast(`Added ${r.order.order_id} · carrier says ${r.tracking.status.replace(/_/g, " ")}. Open a case on it.`);
+  } catch (e) { toast("✕ " + e.message, 6000); }
   btn.disabled = false; btn.textContent = "Check carrier & add order";
 };
+
+const drop = $("#drop"), file = $("#file");
+drop.onclick = () => file.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) readPhoto(e.dataTransfer.files[0]); };
+file.onchange = () => file.files[0] && readPhoto(file.files[0]);
+$("#sample").onclick = async () => { const b = await (await fetch("/ui/sample-label.png")).blob(); readPhoto(new File([b], "sample-label.png", { type: "image/png" })); };
+
+function shrink(f) {
+  return new Promise((ok, bad) => { const img = new Image(); img.onload = () => { const s = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    ok(c.toDataURL("image/jpeg", .9)); }; img.onerror = bad; img.src = URL.createObjectURL(f); });
+}
+async function readPhoto(f) {
+  const url = await shrink(f).catch(() => null);
+  if (!url) return toast("✕ Couldn't open that image", 5000);
+  $("#pimg").src = url; $("#preview").style.display = "block"; $("#scanline").style.display = "block"; $("#found").style.display = "none";
+  try {
+    const r = await api("/orders/from-image", { method: "POST", body: JSON.stringify({ image: url }) });
+    const x = r.extracted || {};
+    $("#found").style.display = "block";
+    $("#found").innerHTML = x.tracking_code
+      ? `<b>Read from photo</b> <span style="color:var(--muted)">(${esc(x.confidence || "?")} confidence · ${r.tokens} tokens)</span><br>
+         <span class="mono">${esc(x.tracking_code)}</span> · ${esc(x.carrier || "carrier ?")} · ${esc(x.item || "")} ${x.value ? "· $" + esc(x.value) : ""}<br>
+         <span style="color:var(--muted)">Check the fields, then add the order.</span>`
+      : `<b>No tracking number found.</b> ${esc(x.notes || "")}`;
+    if (x.tracking_code) {
+      $("#tCode").value = x.tracking_code; $("#tCarrier").value = [...$("#tCarrier").options].some(o => o.value === x.carrier) ? x.carrier : "auto";
+      if (x.item) $("#tItem").value = x.item;
+      if (x.value) $("#tValue").value = parseFloat(String(x.value).replace(/[^0-9.]/g, "")) || $("#tValue").value;
+      if (x.customer_name) $("#tCust").value = String(x.customer_name).toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+      setTimeout(() => { tab("track"); $("#tCode").focus(); toast("Fields filled from the photo. Check them and add the order."); }, 1200);
+    }
+  } catch (e) { toast("✕ " + e.message, 6000); }
+  $("#scanline").style.display = "none";
+}
 
 $("#open").onclick = async () => {
   const id = $("#caseId").value.trim() || newId();
@@ -242,87 +409,74 @@ $("#open").onclick = async () => {
     const r = await api("/cases/run", { method: "POST", body: JSON.stringify(body) });
     toast(r.attached ? `Attached to existing run ${id}. No second run started.` : `Started ${id} for ${selectedOrder}`);
     showCase(id); $("#caseId").value = newId();
-  } catch (e) { toast("✗ " + e.message + (String(e.message).includes("context canceled") ? " (warming up, retry in ~30s)" : ""), 6000); }
+  } catch (e) { toast("✕ " + e.message + (String(e.message).includes("context canceled") ? " (warming up, retry in ~30s)" : ""), 6000); }
 };
-
 function showCase(id) { currentCase = id; localStorage.setItem("lpr.case", id); poll(); }
 
 async function act(kind) {
+  if (!currentCase) return;
   try {
     if (kind === "scan") { await api(`/cases/${currentCase}/scan`, { method: "POST", body: JSON.stringify({ status: "delivered", location: "front porch" }) }); toast("carrier_scan event raised: delivered"); }
-    if (kind === "real") { const r = await api(`/cases/${currentCase}/scan/refresh`, { method: "POST" }); renderTracking(r.tracking); toast(`Real carrier says ${r.tracking.status}; sent to workflow`); }
-    if (kind === "kill") { fetch("/crash/kill", { method: "POST" }).catch(() => {}); toast("Worker killed (os._exit). Restart: scripts/worker.sh", 6000); }
+    if (kind === "real") { const r = await api(`/cases/${currentCase}/scan/refresh`, { method: "POST" }); renderTracking(r.tracking); toast(`Carrier says ${r.tracking.status}; sent to the workflow`); }
+    if (kind === "kill") { fetch("/crash/kill", { method: "POST" }).catch(() => {}); toast("Worker killed. Restart it with scripts/worker.sh", 6000); }
     if (kind === "attach") { const r = await api("/cases/run", { method: "POST", body: JSON.stringify({ id: currentCase }) }); toast(r.attached ? `Same ID → attached (${r.status}). No duplicate run.` : "started"); }
-  } catch (e) { toast("✗ " + e.message, 6000); }
+  } catch (e) { toast("✕ " + e.message, 6000); }
 }
+window.act = act;
 
-const ORDER = ["investigate","file_carrier_claim","decide_resolution","reserve_stock","create_shipment","release_stock","cancel_shipment","issue_refund","close_case"];
-const NICE = { investigate:"Investigate (agent)", file_carrier_claim:"File carrier claim", decide_resolution:"Decide resolution (agent)", reserve_stock:"Reserve replacement stock",
-  create_shipment:"Ship replacement", release_stock:"↩ Compensate: release stock", cancel_shipment:"↩ Compensate: cancel shipment", issue_refund:"Issue refund", close_case:"Close case + notify" };
+const NICE = { investigate: ["Investigate", "Investigator agent reads order, carrier, warehouse, history", "🔎"], file_carrier_claim: ["File carrier claim", "Carrier API times out once; retry policy recovers", "📨"],
+  decide_resolution: ["Decide resolution", "Resolution agent: close, replace or refund", "🧭"], reserve_stock: ["Reserve stock", "Hold a replacement unit", "📦"],
+  create_shipment: ["Ship replacement", "Warehouse pick + label", "🚚"], release_stock: ["Compensate: release stock", "Saga undo, reverse order", "↩"],
+  cancel_shipment: ["Compensate: cancel shipment", "Saga undo, reverse order", "↩"], issue_refund: ["Issue refund", "Idempotent by key; provider echoes on retry", "💳"], close_case: ["Close + notify", "Customer is told exactly once", "✓"] };
+
+function setStat(k, n, exact) { const el = $(`.stat[data-k="${k}"]`); el.querySelector(".n").textContent = n; el.classList.toggle("good", exact && n === 1); el.classList.toggle("bad", exact && n > 1); }
 
 function renderCase(st, p) {
-  const status = (st && st.status) || "UNKNOWN";
-  const steps = (p && p.steps) || [];
-  const refunds = p ? p.payment_provider_refunds.length : 0, nodes = p ? p.refund_nodes : 0, notes = p ? p.notifications_sent.length : 0;
-  const claimCalls = p ? Object.values(p.claim_api_calls).reduce((a, b) => a + b, 0) : 0;
-  const tile = (n, l, ok) => `<div class="stat ${n === 1 ? "good" : n > 1 && ok ? "bad" : ""}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
-  const o = p && p.order;
-  const out = st && st.output;
-  $("#caseView").innerHTML = `
-    <div class="casehead"><span class="id mono">${esc(currentCase)}</span>
-      <span class="badge b-${status.toLowerCase()}">${esc(status)}</span>
-      ${out ? `<span class="badge b-done">outcome: ${esc(out.outcome)}</span>` : ""}
-      <span class="spacer"></span>
-      ${o ? `<span class="pill">${esc(o.item || o.order_id)} · $${Number(o.value).toFixed(2)} · ${esc(o.customer_name)}</span>` : ""}</div>
-    <div class="step-now">▸ ${esc(status === "COMPLETED" ? "case closed: " + (out ? out.outcome : "") : (st && st.step) || (workerUp ? "…" : "worker down; state frozen in Catalyst"))}${st && st.failure ? ` · <b style="color:var(--red)">${esc(st.failure)}</b>` : ""}</div>
-    <div class="actions">
-      <button class="small yellow" onclick="act('scan')">📡 Carrier scan: delivered</button>
-      <button class="small" onclick="act('real')" ${o && o.tracking_code ? "" : "disabled title='only for real tracking numbers'"}>🔄 Re-check real carrier</button>
-      <button class="small" onclick="act('attach')">🔁 Re-send same ID</button>
-      <button class="small danger" onclick="act('kill')">💀 Kill worker</button>
-    </div>
-    <div class="stats">
-      ${tile(refunds, "refunds at payment provider", true)}
-      ${tile(nodes, "Refund nodes in graph", true)}
-      ${tile(notes, "customer notifications", true)}
-      <div class="stat"><div class="n">${claimCalls}</div><div class="l">carrier claim API calls</div></div>
-    </div>
-    <div class="steps">${steps.length ? steps.map((s, i) => `
-      <div class="step"><div class="num">${i + 1}</div><div class="nm">${esc(NICE[s.name] || s.name)}</div>
-        <span class="tok mono">${s.tokens ? s.tokens + " tok" : ""}</span>
-        ${s.attempt > 1 ? `<span class="badge b-retry">attempt ${s.attempt}</span>` : `<span class="badge">attempt 1</span>`}
-        <span class="badge b-${esc(s.status)}">${esc(s.status)}</span>
-        ${s.error ? `<div class="err" style="${s.status === "done" ? "color:var(--muted)" : ""}">${s.status === "done" ? "earlier attempt failed: " : ""}${esc(s.error)}</div>` : ""}</div>`).join("") : `<div class="step"><div></div><div>waiting for first step…</div></div>`}</div>`;
-
+  const status = (st && st.status) || "PENDING", out = st && st.output, o = p && p.order, steps = (p && p.steps) || [];
+  $("#hId").textContent = currentCase;
+  const mode = status === "COMPLETED" ? "completed" : status === "FAILED" ? "failed" : "running";
+  $("#hStatus").className = "status s-" + status.toLowerCase(); $("#hStatus").textContent = status.toLowerCase();
+  $("#hNow").textContent = status === "COMPLETED" ? `Case closed · ${out ? out.outcome : ""}` : (st && st.step) || "Starting…";
+  if (o) { $("#hOrder").style.display = ""; $("#hOrder").textContent = `${o.item || o.order_id} · $${Number(o.value).toFixed(2)} · ${o.customer_name}`; }
+  $("#actions").style.opacity = 1; $("#actions").style.pointerEvents = "auto";
+  $("#btnReal").disabled = !(o && o.tracking_code);
+  if (p) { setStat("refunds", p.payment_provider_refunds.length, true); setStat("nodes", p.refund_nodes, true); setStat("notes", p.notifications_sent.length, true);
+    setStat("claims", Object.values(p.claim_api_calls).reduce((a, b) => a + b, 0), false); }
+  window.scene3d && scene3d.set({ mode, done: steps.filter(s => s.status === "done").length });
+  $("#tl").innerHTML = steps.length ? steps.map(s => { const [nm, sub, ic] = NICE[s.name] || [s.name, "", "•"];
+    const cls = s.status === "done" ? "done" : s.status === "failed" ? "failed" : "running";
+    return `<li><div class="node ${cls}">${s.status === "done" ? "✓" : s.status === "failed" ? "✕" : ic}</div>
+      <div><div class="nm">${esc(nm)}</div><div class="meta">${esc(sub)}${s.tokens ? ` · <span class="mono">${s.tokens} tokens</span>` : ""}</div>
+      ${s.error ? `<div class="err ${s.status === "done" ? "past" : ""}">${s.status === "done" ? "Earlier attempt failed: " : ""}${esc(s.error)}</div>` : ""}</div>
+      <span class="att ${s.attempt > 1 ? "retry" : ""}">attempt ${s.attempt}</span></li>`; }).join("")
+    : `<li><div class="node running">…</div><div class="empty" style="text-align:left;padding:6px 0">Scheduling on Diagrid Catalyst…</div><div></div></li>`;
   const c = p && p.case;
-  if (c) $("#decisionCard").innerHTML = `<h2>Agents</h2><div class="kv">
-      <b>Investigator</b><span>${c.likely_lost == null ? "…" : (c.likely_lost ? "🔴 likely lost" : "🟢 not lost")}</span>
-      <b></b><span style="color:var(--muted)">${esc(c.reasoning || "")}</span>
-      <b>Resolution</b><span class="outcome">${esc(c.decision || "…")}</span>
-      <b></b><span style="color:var(--muted)">${esc(c.decision_reason || "")}</span>
-      <b>Outcome</b><span>${esc(c.outcome || "open")}</span>
-    </div>${refunds ? `<h3>Refund</h3><div class="mono">${p.payment_provider_refunds.map(r => `${esc(r.refund_id)} · $${Number(r.amount).toFixed(2)} · ${esc(r.status)}`).join("<br>")}</div>` : ""}`;
+  if (c) $("#agentCard").innerHTML = `<h2>Agents</h2><div class="sub">Two CrewAI agents make the judgment calls.</div>
+    <div class="agent"><div class="who"><div class="av">🔎</div>Investigator</div>
+      <div class="verdict" style="color:${c.likely_lost == null ? "var(--muted)" : c.likely_lost ? "var(--bad)" : "var(--ok)"}">${c.likely_lost == null ? "Thinking…" : c.likely_lost ? "Likely lost" : "Not lost"}</div><p>${esc(c.reasoning || "")}</p></div>
+    <div class="agent"><div class="who"><div class="av">🧭</div>Resolution</div>
+      <div class="verdict">${esc(c.decision || "Waiting…")}</div><p>${esc(c.decision_reason || "")}</p></div>
+    ${p.payment_provider_refunds.length ? `<div class="agent"><div class="who"><div class="av">💳</div>Refund</div><p class="mono" style="margin-top:8px;color:var(--text)">${p.payment_provider_refunds.map(r => `${esc(r.refund_id)} · $${Number(r.amount).toFixed(2)} · ${esc(r.status)}`).join("<br>")}</p></div>` : ""}`;
   if (p && p.tracking) renderTracking(p.tracking);
   else if (o) renderTracking({ source: "seed", carrier: o.carrier, status: o.shipment_status, last_scan: o.last_scan, days_since_scan: o.days_since_scan });
 }
 
 function renderTracking(t) {
-  const src = t.source === "easypost-live" ? `<span class="badge b-live">EasyPost LIVE</span>` : t.source === "easypost-test" ? `<span class="badge b-test">EasyPost sandbox</span>` : `<span class="badge b-seed">seeded data</span>`;
-  $("#trackCard").innerHTML = `<h2>Carrier tracking ${src}</h2><div class="kv">
-      <b>Carrier</b><span>${esc(t.carrier)}</span>${t.tracking_code ? `<b>Tracking #</b><span class="mono">${esc(t.tracking_code)}</span>` : ""}
-      <b>Status</b><span><span class="badge b-${["delivered"].includes(t.status) ? "done" : ["failure","return_to_sender","unknown","lost"].includes(t.status) ? "failed" : "running"}">${esc(t.status)}</span> ${esc(t.status_detail || "")}</span>
-      <b>Last scan</b><span>${esc(t.last_scan || "—")}</span>
-      ${t.days_since_scan != null ? `<b>Days since</b><span>${t.days_since_scan}</span>` : ""}
-      ${t.est_delivery_date ? `<b>Est. delivery</b><span>${esc(t.est_delivery_date)}</span>` : ""}
-      ${t.public_url ? `<b>Public page</b><span><a href="${esc(t.public_url)}" target="_blank" rel="noopener">open ↗</a></span>` : ""}
-    </div>${t.events && t.events.length ? `<h3>Events</h3><ul class="events">${t.events.slice().reverse().map(e => `<li><div><b>${esc(e.status)}</b> ${esc(e.message)}</div><div class="when mono">${esc(e.at)} ${esc(e.where)}</div></li>`).join("")}</ul>` : ""}`;
+  const src = t.source === "easypost-live" ? `<span class="src live">EasyPost live</span>` : t.source === "easypost-test" ? `<span class="src test">EasyPost sandbox</span>` : `<span class="src seed">Store data</span>`;
+  $("#trackCard").innerHTML = `<h2>Carrier tracking ${src}</h2><div class="sub">Live from EasyPost when the order has a real tracking number.</div>
+    <dl class="kv"><dt>Carrier</dt><dd>${esc(t.carrier)}</dd>${t.tracking_code ? `<dt>Tracking #</dt><dd class="mono">${esc(t.tracking_code)}</dd>` : ""}
+      <dt>Status</dt><dd><span class="tag ${esc(t.status)}">${esc(String(t.status).replace(/_/g, " "))}</span> <span style="color:var(--muted)">${esc((t.status_detail || "").replace(/_/g, " "))}</span></dd>
+      <dt>Last scan</dt><dd>${esc(t.last_scan || "—")}</dd>
+      ${t.days_since_scan != null ? `<dt>Days since</dt><dd>${t.days_since_scan}</dd>` : ""}
+      ${t.public_url ? `<dt>Public page</dt><dd><a href="${esc(t.public_url)}" target="_blank" rel="noopener">Open tracking ↗</a></dd>` : ""}</dl>
+    ${t.events && t.events.length ? `<ul class="ev">${t.events.slice().reverse().map(e => `<li><b>${esc(e.message)}</b><div class="w">${esc((e.at || "").replace("T", " ").replace("Z", ""))} · ${esc(e.where)}</div></li>`).join("")}</ul>` : ""}`;
 }
 
 async function loadCases() {
   try {
     const cs = await api("/cases");
-    $("#cases").innerHTML = cs.length ? cs.map(c => `<div class="caserow" data-id="${esc(c.id)}"><span class="mono"><b>${esc(c.id)}</b> · ${esc(c.order_id)}</span><span class="badge b-${c.outcome ? "done" : "running"}">${esc(c.outcome || c.status)}</span></div>`).join("") : `<div class="empty" style="padding:14px">none yet</div>`;
-    document.querySelectorAll(".caserow").forEach(el => el.onclick = () => showCase(el.dataset.id));
+    $("#cases").innerHTML = cs.length ? cs.map(c => `<div class="caserow" data-id="${esc(c.id)}"><span><b class="mono">${esc(c.id)}</b> <span style="color:var(--muted)">· ${esc(c.order_id)}</span></span><span class="tag ${c.outcome ? "delivered" : "in_transit"}">${esc(c.outcome || c.status)}</span></div>`).join("") : `<div class="empty">None yet</div>`;
+    $$(".caserow").forEach(el => el.onclick = () => showCase(el.dataset.id));
   } catch (e) {}
 }
 
@@ -332,19 +486,17 @@ async function poll() {
   if (up !== workerUp) {
     workerUp = up;
     $("#worker").classList.toggle("down", !up);
-    $("#workerTxt").textContent = up ? "worker up · Catalyst connected" : "WORKER DOWN";
+    $("#workerTxt").textContent = up ? "Worker up · Catalyst connected" : "Worker down";
     $("#banner").style.display = up ? "none" : "block";
+    if (!up) { window.scene3d && scene3d.set({ mode: "down" }); $("#hStatus").className = "status s-down"; $("#hStatus").textContent = "worker down"; $("#hNow").textContent = "Process killed. State is frozen in Catalyst until a worker returns."; }
     if (up) { loadOrders(); loadCases(); }
   }
   if (up && currentCase) {
-    try {
-      const [st, p] = await Promise.all([api(`/cases/${currentCase}`).catch(() => null), api(`/cases/${currentCase}/proof`)]);
-      renderCase(st, p);
-    } catch (e) {}
+    try { const [st, p] = await Promise.all([api(`/cases/${currentCase}`).catch(() => null), api(`/cases/${currentCase}/proof`)]); renderCase(st, p); } catch (e) {}
   }
 }
-setInterval(poll, 1500); setInterval(() => { if (workerUp) { loadCases(); } }, 5000);
-poll(); loadOrders(); loadCases();
+setInterval(poll, 1500); setInterval(() => workerUp && loadCases(), 5000);
+poll();
 </script>
 </body>
 </html>

@@ -19,12 +19,21 @@ Durable Agents Hack Day: *Agents That Won't Quit* (HackerSquad, AWS Builder Loft
 
 ## UI
 
-Open **http://localhost:8001/ui** while the worker runs. It's a neo-brutalist control room with light and dark themes:
+Open **http://localhost:8001/ui** while the worker runs. It's a modern glass control room with dark and light themes and a live
+**3D parcel** (Three.js): it spins while the case runs, one orbiting marker lights up per completed step, it slumps and pulses red
+when the worker is killed, and it glows green when the case closes. From the page you can
 pick a store order or enter a **real tracking number**, arm the kills, open a case, and watch each
 step, its attempt count, its tokens and the exactly-once counters update live. When the worker dies, the page shows
 WORKER DOWN; after `scripts/worker.sh` it picks the same run up again.
 
 ![case-2001 after two kills](docs/ui-case-2001.png)
+
+### Label photo upload
+In the *Label photo* tab, drop a photo or screenshot of a shipping label, packing slip or receipt (or click *Try the sample
+USPS label*). `POST /orders/from-image` sends it to GPT-4o vision, which reads the tracking number, carrier, item, value and
+customer and fills the form. You check the fields, then add the order: an OCR slip never becomes an order unreviewed.
+On the sample label it returned `EZ6000000006 · USPS · Wireless headphones · $59 · Jordan Lee` (high confidence, 912 tokens).
+GPT-4o-mini misread the same label as `EZ60000000006`, so the vision step uses GPT-4o (`VISION_MODEL` to change it).
 
 ## Real packages (EasyPost)
 
@@ -41,7 +50,7 @@ Creating a tracker for the same number twice returns EasyPost's existing tracker
 
 Verified against EasyPost's sandbox: `EZ4000000004` (USPS, *Delivered, Charleston SC*) → not lost, no claim, case closed as `found`. `EZ6000000006` (USPS, *failure: Dead Mail, North Houston TX*) → likely lost, claim filed with retry, replacement shipped:
 
-![EasyPost sandbox case, dark theme](docs/ui-easypost-ez6-dark.png)
+![EasyPost sandbox case, light theme](docs/ui-easypost-ez6-light.png)
 
 ## Diagrid integration
 

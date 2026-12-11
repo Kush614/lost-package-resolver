@@ -193,12 +193,61 @@ def new_order(o: NewOrder):
     return {"order": graph.order_details(order["order_id"]), "tracking": t}
 
 
+class LabelPhoto(BaseModel):
+    image: str  # data URL: data:image/png;base64,...
+    value: float | None = None
+    create: bool = False
+
+
+@app.post("/orders/from-image")
+def order_from_image(req: LabelPhoto):
+    """Read a photo of a shipping label or receipt with a vision model, then add it as an order."""
+    if not req.image.startswith("data:image/"):
+        raise HTTPException(400, "send the image as a data URL")
+    if len(req.image) > 12_000_000:
+        raise HTTPException(413, "image too large (max ~8 MB)")
+    from openai import OpenAI
+    prompt = ("Read this shipping label, packing slip or order receipt. Reply with a JSON object with keys "
+              "tracking_code (copied exactly, no spaces), carrier (one of USPS, UPS, FedEx, DHLExpress, OnTrac, "
+              "AmazonShipping, or null), item, value (number or null), customer_name, "
+              "confidence (high/medium/low). Use null for anything not printed.")
+    r = OpenAI().chat.completions.create(
+        model=os.environ.get("VISION_MODEL", "gpt-4o"), max_tokens=300,
+        messages=[{"role": "user", "content": [{"type": "text", "text": prompt},
+                                               {"type": "image_url", "image_url": {"url": req.image, "detail": "high"}}]}])
+    msg = r.choices[0].message
+    m = re.search(r"\{.*\}", msg.content or "", re.S)
+    if not m:
+        raise HTTPException(422, f"could not read the label: {msg.refusal or msg.content or 'no answer'}")
+    data = json.loads(m.group(0))
+    if data.get("tracking_code"):
+        data["tracking_code"] = re.sub(r"[^A-Za-z0-9]", "", str(data["tracking_code"])).upper()
+    tokens = r.usage.total_tokens if r.usage else 0
+    print(f">>> LABEL PHOTO read: {data.get('carrier')} {data.get('tracking_code')} "
+          f"({data.get('confidence')}) tokens={tokens}", flush=True)
+    out = {"extracted": data, "tokens": tokens}
+    if req.create and data.get("tracking_code"):
+        try:
+            out.update(new_order(NewOrder(
+                tracking_code=data["tracking_code"], carrier=data.get("carrier") or "auto",
+                item=data.get("item") or "Package", value=float(req.value or data.get("value") or 50.0),
+                customer_name=data.get("customer_name") or "Photo Upload")))
+        except HTTPException as e:
+            out["order_error"] = e.detail
+    return out
+
+
 _UI = Path(__file__).parent / "static" / "index.html"
 
 
 @app.get("/ui")
 def ui():
     return FileResponse(_UI)
+
+
+@app.get("/ui/sample-label.png")
+def sample_label():
+    return FileResponse(_UI.parent / "sample-label.png")
 
 
 @app.post("/crash/kill")

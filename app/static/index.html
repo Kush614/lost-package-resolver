@@ -422,6 +422,7 @@ $("#open").onclick = async () => {
     showCase(id); $("#caseId").value = newId();
   } catch (e) { toast("✕ " + e.message + (String(e.message).includes("context canceled") ? " (warming up, retry in ~30s)" : ""), 6000); }
 };
+window.lprCurrentCase = () => currentCase;
 function showCase(id) { currentCase = id; localStorage.setItem("lpr.case", id); poll(); }
 
 async function act(kind) {
@@ -554,5 +555,6 @@ async function poll() {
 setInterval(poll, 1500); setInterval(() => !replay && workerUp && loadCases(), 5000);
 poll();
 </script>
+<script src="/ui/helper.js" defer></script>
 </body>
 </html>

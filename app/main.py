@@ -245,6 +245,22 @@ def ui():
     return FileResponse(_UI)
 
 
+class HelpQ(BaseModel):
+    question: str
+    case: Optional[dict] = None
+
+
+@app.post("/help/chat")
+def help_chat(q: HelpQ):
+    from app import help as helper
+    return helper.answer(q.question, q.case)
+
+
+@app.get("/ui/helper.js")
+def helper_js():
+    return FileResponse(_UI.parent / "helper.js", media_type="application/javascript")
+
+
 @app.get("/about")
 def about():
     return FileResponse(_UI.parent / "about.html")

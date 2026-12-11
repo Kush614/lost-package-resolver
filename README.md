@@ -28,6 +28,9 @@ WORKER DOWN; after `scripts/worker.sh` it picks the same run up again.
 
 ![case-2001 after two kills](docs/ui-case-2001.png)
 
+### Helper chatbot
+The chat button (bottom right of `/ui` and `/about`) has eight **pinned questions** answered instantly in the browser, so they still work while the worker is down after a kill. One of them reads the live state of the case on screen. Free-form questions go to `POST /help/chat` (gpt-4o-mini, grounded in a fixed project brief plus that case state, cached per question).
+
 ### About page
 Open `http://localhost:8001/about` for the problem statement, architecture diagram, workflow flowchart, kill-and-resume sequence, the exactly-once pattern and what each sponsor does here.
 

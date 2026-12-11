@@ -17,6 +17,28 @@ Durable Agents Hack Day: *Agents That Won't Quit* (HackerSquad, AWS Builder Loft
 
 **Expected output** for `order-77`: `outcome: refunded`, 1 refund at the payment provider, 1 `Refund` node in the graph, 1 customer notification, and the warehouse stock back where it started, even when the worker is killed during the wait **and** again in the middle of the refund.
 
+## UI
+
+Open **http://localhost:8001/ui** while the worker runs. It's a neo-brutalist control room with light and dark themes:
+pick a store order or enter a **real tracking number**, arm the kills, open a case, and watch each
+step, its attempt count, its tokens and the exactly-once counters update live. When the worker dies, the page shows
+WORKER DOWN; after `scripts/worker.sh` it picks the same run up again.
+
+![case-2001 after two kills](docs/ui-case-2001.png)
+
+## Real packages (EasyPost)
+
+The investigator reads **real carrier tracking** through EasyPost's Trackers API ([`app/carrier.py`](app/carrier.py)):
+
+- `EASYPOST_TEST_KEY` (EZTK…): EasyPost sandbox numbers `EZ1000000001` … `EZ7000000007` (pre-transit, in transit, delivered, returned, failure, unknown).
+- `EASYPOST_PROD_KEY` (EZAK…): real USPS, UPS, FedEx and DHL tracking numbers. EasyPost charges per tracker in production.
+
+In the UI's *Real tracking #* tab, the number is checked against the carrier and added to the graph as an order. A case
+opened on it uses the live status: if the package is delivered or moving, the workflow skips the claim and closes the case. If
+the status is `failure`, `return_to_sender` or `unknown`, or the last scan is 7+ days old, the workflow files a claim and waits.
+*Re-check real carrier* polls EasyPost again and sends the result to the waiting workflow as the `carrier_scan` event.
+Creating a tracker for the same number twice returns EasyPost's existing tracker, so this call is idempotent too.
+
 ## Diagrid integration
 
 - Orchestrator: [`app/workflow.py`](app/workflow.py). One workflow instance per case, and the **instance ID is the case ID** (`case-1042`).
@@ -128,8 +150,19 @@ Activities run **at least once**, so every side effect goes through one guard ([
 
 This is applied to the carrier claim, the stock reservation, the shipment, the refund and the customer notification. Compensations (`release_stock`, `cancel_shipment`) are also safe to repeat.
 
-### Tokens and tracing
-Each activity records its LLM token count on its `Step` node in the graph and in the log (`>>> STEP investigate DONE ... tokens=N`). After a resume, `investigate` keeps `attempt: 1`, so its tokens were spent once and not again. OpenTelemetry export to Nasiko (OTLP/HTTP, OpenInference CrewAI and OpenAI instrumentors, one manual span per activity with `run.id`, `step.name`, `process.attempt`) is in [`app/tracing.py`](app/tracing.py). Turn it on with `ENABLE_TRACING=true`.
+### Tokens and tracing (Nasiko)
+Tracing is on with `ENABLE_TRACING=true`. Spans go over OTLP/HTTP to self-hosted Nasiko (`localhost:4318`; UI `localhost:8080`,
+traces in its Tempo at `localhost:3200`). OpenInference instruments CrewAI and OpenAI, and each activity has a manual span
+with `run.id`, `step.name`, `process.attempt` and `llm.token_count.total`. Each step logs its trace ID (`>>> TRACE ...`).
+
+Dapr carries the W3C trace context through the workflow, so **the whole case is one trace across both kills**.
+For `case-2001` (log: [`docs/case-2001-worker-traced.log`](docs/case-2001-worker-traced.log), trace export:
+[`docs/nasiko-trace-case-2001.json`](docs/nasiko-trace-case-2001.json)), trace `ab8299fec77da3cfd61cf3f2c1d202c0` has 60 spans:
+the CrewAI crews, each tool call and each `ChatCompletion` with its tokens. It has exactly **one** `activity.investigate` span (2,731 tokens),
+two `file_carrier_claim` spans (attempts 1 and 2), and two `issue_refund` spans (before Kill #2, then attempt 2 after). After
+the restarts there are no investigator LLM spans: the 2,731 investigation tokens were spent once, not three times.
+
+Token counts are also written per step to the graph (`Step.tokens`) and the log, so the evidence doesn't depend on a trace backend.
 
 ## Graph model (Relate, embedded, `data/support.rl`)
 ```
@@ -145,4 +178,4 @@ Relate connections are thread-affine, so the worker keeps a single connection on
 ## Dependencies and access
 - **Pre-existing, credited:** the workflow runtime/client wiring, the `diagrid dev run` YAML and the crash-test pattern (`os._exit(1)`, caller-owned instance IDs, attach on re-send) are adapted from [diagridio/catalyst-quickstarts](https://github.com/diagridio/catalyst-quickstarts) (`workflow/python`, `agents/crewai`).
 - **Built today:** the lost-package workflow, the saga, the two CrewAI agents and their tools, the Relate graph model, seed and idempotency guard, the fake carrier, warehouse and payment systems, the two-point kill injection, the proof endpoint, and this README.
-- **Services:** Diagrid Catalyst (managed workflow), OpenAI (`gpt-4o-mini`), Relate (`relate-db`, embedded, no server), Nasiko (self-hosted, optional). No real carrier, warehouse or payment API: all three are local fakes.
+- **Services:** Diagrid Catalyst (managed workflow), OpenAI (`gpt-4o-mini`), Relate (`relate-db`, embedded, no server), Nasiko (self-hosted via `docker compose up -d`; on Docker without BuildKit, install the `buildx` plugin first), EasyPost (real carrier tracking). Claims, warehouse and payments are local fakes.

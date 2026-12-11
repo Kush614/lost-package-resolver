@@ -185,7 +185,9 @@ def issue_refund(run_id, findings):
 def close_case(run_id, payload):
     outcome = payload["outcome"]
     findings = payload["findings"]
-    msgs = {"found": "Good news: the carrier found your package and it is on its way.",
+    st = (findings.get("tracking_status") or "").replace("_", " ")
+    msgs = {"found": (f"Good news: the carrier shows your package as {st}." if st and st != "lost"
+                      else "Good news: the carrier found your package and it is on its way."),
             "replaced": "We've shipped you a replacement.",
             "refunded": f"We've refunded ${findings['value']:.2f} to your original payment method."}
     key = f"{run_id}:notify:{findings['customer_id']}"

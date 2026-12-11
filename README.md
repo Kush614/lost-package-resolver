@@ -39,6 +39,10 @@ the status is `failure`, `return_to_sender` or `unknown`, or the last scan is 7+
 *Re-check real carrier* polls EasyPost again and sends the result to the waiting workflow as the `carrier_scan` event.
 Creating a tracker for the same number twice returns EasyPost's existing tracker, so this call is idempotent too.
 
+Verified against EasyPost's sandbox: `EZ4000000004` (USPS, *Delivered, Charleston SC*) → not lost, no claim, case closed as `found`. `EZ6000000006` (USPS, *failure: Dead Mail, North Houston TX*) → likely lost, claim filed with retry, replacement shipped:
+
+![EasyPost sandbox case, dark theme](docs/ui-easypost-ez6-dark.png)
+
 ## Diagrid integration
 
 - Orchestrator: [`app/workflow.py`](app/workflow.py). One workflow instance per case, and the **instance ID is the case ID** (`case-1042`).

@@ -13,6 +13,37 @@ from app import fakes, graph
 MODEL = os.environ.get("AGENT_MODEL", "gpt-4o-mini")
 
 
+# ── Agent answer cache ───────────────────────────────────────────────────────
+# AGENT_CACHE=true replays an agent's earlier REAL answer for the same input, so a live demo
+# is fast and gives the same decisions. Recorded tokens are reported as cached, not re-spent.
+import hashlib
+import threading
+_CACHE = graph.DATA_DIR / "agent_cache.json"
+_cache_lock = threading.Lock()
+
+
+def _cache_on() -> bool:
+    return os.environ.get("AGENT_CACHE", "").lower() == "true"
+
+
+def _cache_key(kind: str, payload) -> str:
+    return kind + ":" + hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def _cache_get(key):
+    if not _cache_on() or not _CACHE.exists():
+        return None
+    with _cache_lock:
+        return json.loads(_CACHE.read_text()).get(key)
+
+
+def _cache_put(key, result, tokens):
+    with _cache_lock:
+        d = json.loads(_CACHE.read_text()) if _CACHE.exists() else {}
+        d[key] = {"result": result, "tokens": tokens}
+        _CACHE.write_text(json.dumps(d, indent=1))
+
+
 def use_stub() -> bool:
     return os.environ.get("STUB_AGENTS", "").lower() == "true" or not os.environ.get("OPENAI_API_KEY")
 
@@ -53,6 +84,12 @@ def investigate(order_id: str) -> tuple[dict, int]:
             days >= 7 or st in ("failure", "return_to_sender", "unknown", "error", "cancelled"))
         return {**_base(order), "likely_lost": lost,
                 "reasoning": f"[stub] carrier status {st}, last scan {days} days ago"}, 0
+
+    ckey = _cache_key("investigate", {k: order.get(k) for k in ("order_id", "tracking_status", "days_since_scan", "last_scan")})
+    hit = _cache_get(ckey)
+    if hit:
+        print(f">>> agent cache hit: investigator for {order_id} (recorded {hit['tokens']} tokens)", flush=True)
+        return hit["result"], 0
 
     from crewai import Agent, Crew, Task
     from crewai.tools import tool
@@ -98,8 +135,9 @@ def investigate(order_id: str) -> tuple[dict, int]:
     result = Crew(agents=[agent], tasks=[task], verbose=False).kickoff()
     data = _parse_json(result.raw, {"likely_lost", "reasoning"})
     # The agent judges; facts the later steps act on come from the system of record.
-    return {**_base(order), "likely_lost": bool(data["likely_lost"]),
-            "reasoning": str(data["reasoning"])}, _tokens(result)
+    out = {**_base(order), "likely_lost": bool(data["likely_lost"]), "reasoning": str(data["reasoning"])}
+    _cache_put(ckey, out, _tokens(result))
+    return out, _tokens(result)
 
 
 def _base(order: dict) -> dict:
@@ -127,6 +165,13 @@ def decide(findings: dict, scan: dict | None) -> tuple[dict, int]:
         if fakes.stock_level(findings["sku"]) > 0 and hist["past_cases"] < 2:
             return {"action": "replace", "reason": "[stub] in stock, good customer"}, 0
         return {"action": "refund", "reason": "[stub] no stock or repeat claimant"}, 0
+
+    ckey = _cache_key("decide", {"order": findings.get("order_id"), "lost": findings.get("likely_lost"),
+                                 "scan": (scan or {}).get("status")})
+    hit = _cache_get(ckey)
+    if hit:
+        print(f">>> agent cache hit: resolution for {findings.get('order_id')} (recorded {hit['tokens']} tokens)", flush=True)
+        return hit["result"], 0
 
     from crewai import Agent, Crew, Task
     from crewai.tools import tool
@@ -166,4 +211,6 @@ def decide(findings: dict, scan: dict | None) -> tuple[dict, int]:
     data = _parse_json(result.raw, {"action", "reason"})
     if data["action"] not in ("close", "replace", "refund"):
         raise ValueError(f"invalid action {data['action']!r}")
-    return {"action": data["action"], "reason": str(data["reason"])}, _tokens(result)
+    out = {"action": data["action"], "reason": str(data["reason"])}
+    _cache_put(ckey, out, _tokens(result))
+    return out, _tokens(result)

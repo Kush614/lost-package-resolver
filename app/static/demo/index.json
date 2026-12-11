@@ -1,0 +1,30 @@
+[
+ {
+  "name": "double-kill-refund",
+  "title": "Killed twice: during the scan wait and mid-refund. Replacement out of stock \u2192 saga \u2192 exactly-once refund",
+  "case": "case-rec-1531a",
+  "seconds": 81.7,
+  "outcome": "refunded"
+ },
+ {
+  "name": "easypost-failure",
+  "title": "Real EasyPost tracking (USPS \u00b7 Dead Mail) from a label photo \u2192 claim \u2192 replacement",
+  "case": "case-rec-1531b",
+  "seconds": 34.1,
+  "outcome": "replaced"
+ },
+ {
+  "name": "easypost-delivered",
+  "title": "Real EasyPost tracking shows Delivered \u2192 agent says not lost \u2192 closed, no claim",
+  "case": "case-rec-1531c",
+  "seconds": 10.9,
+  "outcome": "found"
+ },
+ {
+  "name": "carrier-scan",
+  "title": "Carrier scan event arrives during the durable wait \u2192 case closed as found",
+  "case": "case-rec-1531d",
+  "seconds": 20.3,
+  "outcome": "found"
+ }
+]

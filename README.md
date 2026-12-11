@@ -28,6 +28,23 @@ WORKER DOWN; after `scripts/worker.sh` it picks the same run up again.
 
 ![case-2001 after two kills](docs/ui-case-2001.png)
 
+### Recorded real runs (replay) and the agent cache
+`scripts/record_demo.py` runs four scenarios **for real** (Catalyst, CrewAI on gpt-4o-mini, EasyPost sandbox, GPT-4o
+vision, worker killed and restarted by `scripts/worker_loop.sh`) and records every state the UI sees, once a second, into
+[`app/static/demo/`](app/static/demo/):
+
+| Recording | Case | Real result |
+|---|---|---|
+| `double-kill-refund` | order-77, killed during the wait and mid-refund (39 s of the 82 s run with the worker down) | refunded; refunds 1, Refund nodes 1, notifications 1; claim and refund at attempt 2 |
+| `easypost-failure` | from the sample label photo → `EZ6000000006` (USPS, Dead Mail) | claim filed (retry), replacement shipped |
+| `easypost-delivered` | `EZ4000000004` (USPS, Delivered) | not lost, no claim, closed |
+| `carrier-scan` | order-78, `carrier_scan` event during the durable wait | closed as found |
+
+Pick one in the UI's **Replay** control (or open `/ui?replay=double-kill-refund&speed=2`) to play it back exactly,
+worker-down gaps included, with no network or LLM calls. Every agent answer is also cached in `data/agent_cache.json`;
+with `AGENT_CACHE=true`, a live run on the same input reuses that recorded real answer (logged as `agent cache hit`)
+instead of calling the LLM again.
+
 ### Label photo upload
 In the *Label photo* tab, drop a photo or screenshot of a shipping label, packing slip or receipt (or click *Try the sample
 USPS label*). `POST /orders/from-image` sends it to GPT-4o vision, which reads the tracking number, carrier, item, value and

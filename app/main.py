@@ -245,6 +245,17 @@ def ui():
     return FileResponse(_UI)
 
 
+@app.get("/ui/demo/{name}")
+def demo_recording(name: str):
+    """Recorded real runs (scripts/record_demo.py) for the UI's replay mode."""
+    if not re.fullmatch(r"[a-z0-9-]+\.json", name):
+        raise HTTPException(404)
+    f = _UI.parent / "demo" / name
+    if not f.exists():
+        raise HTTPException(404, "no recording; run scripts/record_demo.py")
+    return FileResponse(f)
+
+
 @app.get("/ui/sample-label.png")
 def sample_label():
     return FileResponse(_UI.parent / "sample-label.png")

@@ -71,6 +71,10 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;le
 .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;font-weight:600;border:1px solid var(--stroke2);background:var(--glass2);color:var(--text)}
 .btn.primary{background:var(--grad);border:0;color:#fff}
 .btn:hover{text-decoration:none;transform:translateY(-1px)}
+.cmp td,.cmp th{vertical-align:top}
+.cmp td:first-child{font-weight:600;color:var(--text);white-space:nowrap}
+.cmp .us{background:linear-gradient(90deg,rgba(124,92,255,.14),rgba(34,211,238,.08))}
+.y{color:var(--ok);font-weight:700}.n{color:var(--bad);font-weight:700}.p{color:var(--warn);font-weight:700}
 footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--stroke);color:var(--muted);font-size:14px}
 </style>
 </head>
@@ -109,7 +113,40 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--stroke);color
     <div class="card fix"><h3>Saga compensation</h3><p>Completed steps register an undo. When the replacement fails, the workflow runs the undos in reverse, then falls back to a refund.</p></div>
   </div>
 
-  <h2><span class="n">02 · ARCHITECTURE</span>How the pieces fit</h2>
+
+  <h2><span class="n">02 · WHY NOT WHAT EXISTS</span>How this compares to today's tools</h2>
+  <p class="sub">Stores already have tools for lost packages. Each solves one slice, and the slice they leave out is the part that needs judgment and has to survive failure.</p>
+  <div class="card" style="padding:8px 8px;overflow-x:auto">
+    <table class="cmp">
+      <tr><th>Approach</th><th>What it does well</th><th>Where it stops</th></tr>
+      <tr><td>Helpdesk macros + a human agent</td><td>Flexible; a person can judge an odd case.</td><td>Minutes of manual work per ticket across carrier site, warehouse and payments. The claim follow-up days later depends on someone remembering it.</td></tr>
+      <tr><td>AI support chatbots</td><td>Answer "where is my order?" instantly from tracking data.</td><td>Mostly answer and hand off. When they act, a timeout or redeploy mid-action leaves no record of what already happened, so a retry can refund twice.</td></tr>
+      <tr><td>Shipping protection / claims apps</td><td>Pay out on lost parcels, often funded by a fee at checkout.</td><td>Fixed rules, one outcome. They don't weigh this customer's history or this carrier's loss rate, and don't reship from stock or undo a failed replacement.</td></tr>
+      <tr><td>Rules engines / Zapier-style automations</td><td>Reliable for straight-line flows.</td><td>No judgment, no multi-day wait inside one run, no compensation when step 4 fails after step 3 succeeded.</td></tr>
+      <tr><td>Plain agent frameworks (one process)</td><td>Good reasoning and tool use.</td><td>State lives in memory. Kill the process and the case is lost or restarted from scratch, re-spending LLM tokens and repeating side effects.</td></tr>
+      <tr class="us"><td>Lost Package Resolver</td><td>Agents judge (lost? close, replace or refund?) using the graph: customer history, carrier loss rate, real tracking.</td><td>Catalyst makes every step durable: waits days without a process, resumes after a crash, retries safely with idempotency keys, compensates partial failures. <b>Exactly one refund, every time.</b></td></tr>
+    </table>
+  </div>
+  <div class="card" style="margin-top:18px;padding:8px 8px;overflow-x:auto">
+    <table class="cmp">
+      <tr><th>Capability</th><th>Macros + human</th><th>AI chatbot</th><th>Claims app</th><th>Agent in one process</th><th>This build</th></tr>
+      <tr><td>Decides with context (history, carrier, stock)</td><td class="y">yes</td><td class="p">partly</td><td class="n">no</td><td class="y">yes</td><td class="y">yes</td></tr>
+      <tr><td>Waits days for the carrier in the same case</td><td class="p">manual</td><td class="n">no</td><td class="y">yes</td><td class="n">no</td><td class="y">yes, durable timer + event</td></tr>
+      <tr><td>Survives crash / deploy mid-case</td><td class="p">n/a</td><td class="n">no</td><td class="p">varies</td><td class="n">no</td><td class="y">yes, resumes same run</td></tr>
+      <tr><td>Refund exactly once under retries</td><td class="p">human care</td><td class="n">not guaranteed</td><td class="y">yes</td><td class="n">no</td><td class="y">yes, idempotency keys</td></tr>
+      <tr><td>Undoes partial work (saga)</td><td class="p">manual</td><td class="n">no</td><td class="n">no</td><td class="n">no</td><td class="y">yes, reverse compensation</td></tr>
+      <tr><td>Chooses close / replace / refund</td><td class="y">yes</td><td class="n">no</td><td class="n">refund only</td><td class="y">yes</td><td class="y">yes</td></tr>
+      <tr><td>LLM cost after a crash</td><td>-</td><td>-</td><td>-</td><td class="n">re-spent</td><td class="y">spent once</td></tr>
+    </table>
+  </div>
+  <div class="g3" style="margin-top:18px">
+    <div class="card fix"><h3>For the store</h3><p>A ticket that took a person several system hops and a calendar reminder closes itself, and money never goes out twice.</p></div>
+    <div class="card fix"><h3>For the customer</h3><p>One clear outcome: found, replaced, or refunded, with exactly one message. No "we're looking into it" that never ends.</p></div>
+    <div class="card fix"><h3>For engineering</h3><p>Deploy or crash at any time. Every case is an inspectable workflow instance with history, attempts and one trace in Nasiko.</p></div>
+  </div>
+  <p class="sub" style="margin-top:14px;font-size:13px">Comparisons describe typical tools in each category, not any one vendor.</p>
+
+  <h2><span class="n">03 · ARCHITECTURE</span>How the pieces fit</h2>
   <p class="sub">One worker process hosts the API, the workflow runtime, the agents and the embedded graph. Diagrid Catalyst holds the workflow's state outside that process, which is why the process is allowed to die.</p>
   <div class="card diagram">
     <svg viewBox="0 0 1060 560" role="img" aria-label="Architecture diagram">
@@ -208,7 +245,7 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--stroke);color
     <div class="legend"><span><i style="background:#7c5cff"></i>our process (disposable)</span><span><i style="background:#22d3ee"></i>Diagrid Catalyst (holds the truth)</span><span><i style="background:var(--muted)"></i>call · dashed = telemetry</span></div>
   </div>
 
-  <h2><span class="n">03 · THE WORKFLOW</span>One case, every branch</h2>
+  <h2><span class="n">04 · THE WORKFLOW</span>One case, every branch</h2>
   <p class="sub">The orchestrator only sequences steps. It does no I/O, reads no clock and uses no randomness, because after a crash Catalyst replays it from history to rebuild where it was. The agents make the judgment calls; the workflow makes them stick.</p>
   <div class="card"><pre class="mermaid">
 flowchart TD
@@ -229,7 +266,7 @@ flowchart TD
   </pre>
   <div class="legend"><span><i style="background:#fb7185"></i>where the demo kills the worker</span></div></div>
 
-  <h2><span class="n">04 · WHAT HAPPENS ON A CRASH</span>Kill, restart, resume</h2>
+  <h2><span class="n">05 · WHAT HAPPENS ON A CRASH</span>Kill, restart, resume</h2>
   <p class="sub">This is the recorded run <code>case-rec-1531a</code>, step for step. The worker was down for 39 of its 82 seconds.</p>
   <div class="card"><pre class="mermaid">
 sequenceDiagram
@@ -254,7 +291,7 @@ sequenceDiagram
   W->>C: close_case · notify once ✓
   </pre></div>
 
-  <h2><span class="n">05 · EXACTLY ONCE</span>Why the refund can't happen twice</h2>
+  <h2><span class="n">06 · EXACTLY ONCE</span>Why the refund can't happen twice</h2>
   <div class="g2">
     <div class="card"><p style="margin-top:0">Activities run <b>at least once</b>. So every side effect goes through one guard, and the outside system remembers the key too:</p>
       <ol class="steps" style="margin-top:16px">
@@ -276,7 +313,7 @@ SET r.done = true, r.result = $json</pre>
       <p>Same pattern for the carrier claim, stock reservation, shipment and customer notification. Compensations are safe to repeat.</p></div>
   </div>
 
-  <h2><span class="n">06 · SPONSORS</span>What each one does here</h2>
+  <h2><span class="n">07 · SPONSORS</span>What each one does here</h2>
   <p class="sub">Every sponsor carries part of the load. None is a logo on a slide.</p>
   <div class="g2">
     <div class="card sponsor"><div class="top"><div class="logo" style="background:linear-gradient(135deg,#0ea5e9,#2563eb)">D</div><div><h3>Diagrid Catalyst</h3><div class="role">Durable execution · required</div></div></div>
@@ -312,7 +349,7 @@ SET r.done = true, r.result = $json</pre>
         <li><code>gpt-4o</code> vision reads shipping-label photos into a tracking number, carrier, item, value and customer, which the user confirms.</li></ul></div>
   </div>
 
-  <h2><span class="n">07 · EVIDENCE</span>Recorded real runs</h2>
+  <h2><span class="n">08 · EVIDENCE</span>Recorded real runs</h2>
   <p class="sub">Every scenario below ran for real and was recorded frame by frame. Replay any of them from the app's top bar.</p>
   <div class="card" style="padding:8px 8px">
     <table>

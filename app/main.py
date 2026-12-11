@@ -16,9 +16,13 @@ load_dotenv()
 import uvicorn  # noqa: E402
 from dapr.ext.workflow import DaprWorkflowClient, WorkflowRuntime  # noqa: E402
 from fastapi import FastAPI, HTTPException  # noqa: E402
+from fastapi.responses import FileResponse  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
-from app import activities, agents, fakes, graph, tracing  # noqa: E402
+from app import activities, agents, carrier, fakes, graph, tracing  # noqa: E402
+import re  # noqa: E402
+import time  # noqa: E402
+from pathlib import Path  # noqa: E402
 from app.workflow import lost_package_workflow  # noqa: E402
 
 tracing.setup()
@@ -84,6 +88,11 @@ def run_case(req: RunCase):
                               "refund": req.kill_during_refund_seconds or 0})
     case = {"id": req.id, "order_id": req.order_id,
             "scan_wait_seconds": req.scan_wait_seconds or int(os.environ.get("SCAN_WAIT_SECONDS", "60"))}
+    if graph.order_details(req.order_id) is None:
+        raise HTTPException(404, f"unknown order {req.order_id}")
+    graph.q("MERGE (k:Case {id:$id}) SET k.started=$now, k.status='opened' "
+            "WITH k MATCH (o:Order {id:$oid}) MERGE (k)-[:ABOUT]->(o)",
+            {"id": req.id, "oid": req.order_id, "now": time.time()})
     client.schedule_new_workflow(workflow=lost_package_workflow, input=case, instance_id=req.id)
     print(f">>> scheduled run {req.id} for {req.order_id}", flush=True)
     return {"attached": False, "id": req.id, "status": "SCHEDULED", "input": case}
@@ -108,15 +117,88 @@ def get_case(case_id: str):
     return st
 
 
+def _case_order(case_id: str) -> str | None:
+    row = graph.q1("MATCH (k:Case {id:$id})-[:ABOUT]->(o:Order) RETURN o.id AS oid", {"id": case_id})
+    return row["oid"] if row else None
+
+
 @app.get("/cases/{case_id}/proof")
-def get_proof(case_id: str, order_id: str = "order-77"):
+def get_proof(case_id: str):
     p = graph.proof(case_id)
     ext = fakes.snapshot()
-    p["payment_provider_refunds"] = [r for k, r in ext["refunds"].items() if k.startswith(case_id)]
-    p["notifications_sent"] = [n for k, n in ext["notifications"].items() if k.startswith(case_id)]
-    p["claim_api_calls"] = {k: v for k, v in ext["claim_calls"].items() if k.startswith(case_id)}
+    p["payment_provider_refunds"] = [r for k, r in ext["refunds"].items() if k.startswith(case_id + ":")]
+    p["notifications_sent"] = [n for k, n in ext["notifications"].items() if k.startswith(case_id + ":")]
+    p["claim_api_calls"] = {k: v for k, v in ext["claim_calls"].items() if k.startswith(case_id + ":")}
     p["stock"] = ext["stock"]
+    oid = _case_order(case_id)
+    p["order"] = graph.order_details(oid) if oid else None
+    p["tracking"] = graph.shipment_tracking(oid) if oid else None
     return p
+
+
+@app.post("/cases/{case_id}/scan/refresh")
+def refresh_scan(case_id: str):
+    """Re-check the REAL carrier (EasyPost) and feed the result to the waiting workflow."""
+    oid = _case_order(case_id)
+    order = graph.order_details(oid) if oid else None
+    if not order or not order.get("tracking_code"):
+        raise HTTPException(400, "this case's order has no real tracking number")
+    t = carrier.track(order["tracking_code"], order.get("carrier"))
+    graph.save_tracking(order["shipment_id"], t)
+    client.raise_workflow_event(case_id, "carrier_scan",
+                                data={"status": t["status"], "source": t["source"], "last_scan": t["last_scan"]})
+    return {"raised": "carrier_scan", "tracking": t}
+
+
+@app.get("/cases")
+def cases():
+    return graph.list_cases()
+
+
+@app.get("/orders")
+def orders():
+    return graph.list_orders()
+
+
+class NewOrder(BaseModel):
+    tracking_code: str
+    carrier: str = "auto"
+    item: str = "Package"
+    value: float = 50.0
+    customer_name: str = "Demo Customer"
+
+
+@app.post("/orders")
+def new_order(o: NewOrder):
+    code = re.sub(r"[^A-Za-z0-9]", "", o.tracking_code).upper()
+    if not code:
+        raise HTTPException(400, "tracking_code required")
+    if not carrier.available(code):
+        raise HTTPException(400, f"no EasyPost key for this number ({carrier.key_for(code)[1]}); "
+                                 "set EASYPOST_TEST_KEY / EASYPOST_PROD_KEY in .env and restart")
+    carrier_name = o.carrier if o.carrier.lower() != "auto" else "auto-detect"
+    cid = "cu-" + re.sub(r"[^a-z0-9]+", "-", o.customer_name.lower()).strip("-")[:24]
+    order = graph.create_order({"oid": f"order-{code[-8:].lower()}", "sid": f"shp-{code[-8:].lower()}",
+                                "code": code, "carrier": carrier_name, "value": float(o.value),
+                                "sku": "REAL-" + code[-4:], "item": o.item, "cid": cid,
+                                "cname": o.customer_name})
+    # Check it right away so the UI shows the real carrier status before a case is opened.
+    t = carrier.track(code, None if o.carrier.lower() == "auto" else o.carrier)
+    graph.save_tracking(order["shipment_id"], t)
+    if t.get("carrier") and carrier_name == "auto-detect":
+        graph.q("MATCH (s:Shipment {id:$sid})-[r:CARRIED_BY]->() DELETE r "
+                "WITH s MERGE (c:Carrier {name:$c}) MERGE (s)-[:CARRIED_BY]->(c)",
+                {"sid": order["shipment_id"], "c": t["carrier"]})
+    fakes.set_stock(order["sku"], 1)
+    return {"order": graph.order_details(order["order_id"]), "tracking": t}
+
+
+_UI = Path(__file__).parent / "static" / "index.html"
+
+
+@app.get("/ui")
+def ui():
+    return FileResponse(_UI)
 
 
 @app.post("/crash/kill")

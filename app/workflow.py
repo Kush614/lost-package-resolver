@@ -24,17 +24,22 @@ def lost_package_workflow(ctx: DaprWorkflowContext, case: dict):
     status("investigating")
     findings = yield ctx.call_activity(investigate, input=case, retry_policy=RETRY)
 
-    status("filing carrier claim")
-    yield ctx.call_activity(file_carrier_claim, input=findings, retry_policy=RETRY)
+    if findings["likely_lost"]:
+        status("filing carrier claim")
+        yield ctx.call_activity(file_carrier_claim, input=findings, retry_policy=RETRY)
 
-    # Durable wait: a carrier scan event OR the timer, whichever comes first. The timer lives
-    # in the workflow engine, not in this process, so it still fires after a kill.
-    status(f"waiting up to {case['scan_wait_seconds']}s for carrier scan")
-    scan_task = ctx.wait_for_external_event("carrier_scan")
-    timer = ctx.create_timer(timedelta(seconds=case["scan_wait_seconds"]))
-    winner = yield when_any([scan_task, timer])
-    scan = scan_task.get_result() if winner == scan_task else None
-    status("scan received" if scan else "scan wait timed out")
+        # Durable wait: a carrier scan event OR the timer, whichever comes first. The timer lives
+        # in the workflow engine, not in this process, so it still fires after a kill.
+        status(f"waiting up to {case['scan_wait_seconds']}s for carrier scan")
+        scan_task = ctx.wait_for_external_event("carrier_scan")
+        timer = ctx.create_timer(timedelta(seconds=case["scan_wait_seconds"]))
+        winner = yield when_any([scan_task, timer])
+        scan = scan_task.get_result() if winner == scan_task else None
+        status("scan received" if scan else "scan wait timed out")
+    else:
+        # The carrier already shows it moving or delivered: no claim, no wait.
+        scan = {"status": findings.get("tracking_status") or "in_transit", "source": "investigation"}
+        status(f"not lost (carrier: {scan['status']})")
 
     status("deciding resolution")
     decision = yield ctx.call_activity(decide_resolution, input={"findings": findings, "scan": scan},

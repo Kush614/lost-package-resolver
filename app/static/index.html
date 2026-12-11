@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lost Package Resolver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pink:#ff90e8; --yellow:#ffc900; --green:#23a094; --red:#dc341e; --blue:#90a8ed; --orange:#f1a15b;
+  --bg:#f4f4f0; --card:#ffffff; --ink:#000000; --muted:#5c5c5c; --line:#000000; --shadow:#000000;
+  --field:#ffffff;
+}
+[data-theme="dark"]{
+  --bg:#0d0d0d; --card:#1a1a1a; --ink:#ffffff; --muted:#a7a7a7; --line:#ffffff; --shadow:#ff90e8;
+  --field:#000000;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;font-size:15px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+header{display:flex;align-items:center;gap:14px;padding:14px 24px;border-bottom:3px solid var(--line);background:var(--pink);color:#000;position:sticky;top:0;z-index:5}
+.logo{font-weight:700;font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.logo .box{width:34px;height:34px;border:3px solid #000;background:var(--yellow);display:grid;place-items:center;box-shadow:3px 3px 0 #000;font-size:18px}
+.spacer{flex:1}
+.pill{border:2px solid #000;border-radius:999px;padding:5px 12px;font-weight:700;font-size:13px;background:#fff;color:#000;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;border:2px solid #000;background:var(--green)}
+.pill.down{background:var(--red);color:#fff}.pill.down .dot{background:#fff}
+button,.btn{font:inherit;font-weight:700;border:3px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px;cursor:pointer;box-shadow:4px 4px 0 var(--shadow);transition:transform .08s,box-shadow .08s;border-radius:4px}
+button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--shadow)}
+button:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--shadow)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:2px 2px 0 var(--shadow)}
+button.primary{background:var(--pink);color:#000}
+button.yellow{background:var(--yellow);color:#000}
+button.danger{background:var(--red);color:#fff}
+button.small{padding:6px 10px;font-size:13px;box-shadow:3px 3px 0 var(--shadow)}
+header button{border-color:#000;box-shadow:3px 3px 0 #000;background:#fff;color:#000}
+main{display:grid;grid-template-columns:400px 1fr;gap:24px;padding:24px;max-width:1500px;margin:0 auto}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:3px solid var(--line);box-shadow:6px 6px 0 var(--shadow);border-radius:6px;padding:18px;margin-bottom:24px}
+.card h2{margin:0 0 12px;font-size:19px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.card h3{margin:16px 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tabs{display:flex;gap:0;margin-bottom:14px;border:3px solid var(--line);border-radius:4px;overflow:hidden}
+.tabs button{flex:1;border:0;box-shadow:none;border-radius:0;background:var(--card)}
+.tabs button+button{border-left:3px solid var(--line)}
+.tabs button.on{background:var(--yellow);color:#000}
+.tabs button:hover{transform:none;box-shadow:none}
+label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px}
+input,select{width:100%;font:inherit;padding:9px 10px;border:3px solid var(--line);background:var(--field);color:var(--ink);border-radius:4px}
+input:focus,select:focus{outline:none;box-shadow:3px 3px 0 var(--pink)}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+.orders{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;padding:2px 6px 6px 2px}
+.order{border:2px solid var(--line);padding:9px 11px;border-radius:4px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 8px;background:var(--card)}
+.order:hover{background:color-mix(in srgb,var(--pink) 25%,var(--card))}
+.order.on{background:var(--pink);color:#000;box-shadow:3px 3px 0 var(--shadow)}
+.order .t{font-weight:700}.order .s{font-size:12px;opacity:.8}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:2px solid var(--line);border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;background:var(--card)}
+.chip:hover{background:var(--yellow);color:#000}
+.toggle{display:flex;align-items:center;gap:10px;margin:8px 0}
+.toggle input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink);margin:0}
+.toggle input[type=number]{width:70px;flex:none;padding:5px 8px}
+.toggle span{flex:1;font-weight:500}
+.badge{display:inline-block;border:2px solid #000;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700;background:#fff;color:#000;text-transform:uppercase;letter-spacing:.03em}
+.b-running,.b-pending,.b-scheduled{background:var(--yellow)}
+.b-completed,.b-done{background:var(--green);color:#fff}
+.b-failed,.b-terminated{background:var(--red);color:#fff}
+.b-new{background:#fff}
+.b-retry{background:var(--pink)}
+.b-live{background:var(--red);color:#fff}.b-test{background:var(--blue)}.b-seed{background:#ddd}
+.casehead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.casehead .id{font-size:28px;font-weight:700;letter-spacing:-.03em}
+.step-now{font-size:15px;margin:6px 0 14px;color:var(--muted)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{border:3px solid var(--line);border-radius:6px;padding:12px;background:var(--card);box-shadow:4px 4px 0 var(--shadow)}
+.stat .n{font-size:40px;font-weight:700;line-height:1}
+.stat .l{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:6px}
+.stat.good{background:var(--green);color:#fff}.stat.good .l{color:#fff}
+.stat.bad{background:var(--red);color:#fff}.stat.bad .l{color:#fff}
+.steps{display:flex;flex-direction:column;gap:0;border:3px solid var(--line);border-radius:6px;overflow:hidden}
+.step{display:grid;grid-template-columns:34px 1fr auto auto auto;align-items:center;gap:10px;padding:10px 12px;background:var(--card)}
+.step+.step{border-top:2px solid var(--line)}
+.step .num{width:28px;height:28px;border:2px solid var(--line);border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px}
+.step .nm{font-weight:700}
+.step .err{grid-column:2/-1;font-size:12px;color:var(--red);font-weight:500}
+.step .tok{font-size:12px;color:var(--muted)}
+.banner{border:3px solid #000;background:var(--red);color:#fff;padding:14px 16px;border-radius:6px;font-weight:700;margin-bottom:18px;box-shadow:6px 6px 0 #000;display:none}
+.banner code{background:#000;color:var(--yellow);padding:2px 6px;border-radius:3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:1200px){.grid2{grid-template-columns:1fr}}
+.events{list-style:none;margin:0;padding:0;border-left:3px solid var(--line);margin-left:8px}
+.events li{position:relative;padding:4px 0 10px 16px;font-size:13px}
+.events li::before{content:"";position:absolute;left:-9px;top:8px;width:12px;height:12px;border:3px solid var(--line);background:var(--pink);border-radius:50%}
+.events .when{font-size:11px;color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv b{font-weight:700}
+.empty{color:var(--muted);text-align:center;padding:40px 10px;border:3px dashed var(--line);border-radius:6px}
+.cases{display:flex;flex-direction:column;gap:6px}
+.caserow{display:flex;justify-content:space-between;align-items:center;border:2px solid var(--line);padding:7px 10px;border-radius:4px;cursor:pointer;font-size:13px}
+.caserow:hover{background:var(--yellow);color:#000}
+.toast{position:fixed;bottom:20px;right:20px;border:3px solid #000;background:var(--yellow);color:#000;padding:12px 16px;font-weight:700;box-shadow:5px 5px 0 #000;border-radius:6px;display:none;max-width:420px;z-index:9}
+a{color:inherit}
+.outcome{font-size:22px;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="box">📦</div>Lost Package Resolver</div>
+  <span class="pill" style="background:var(--yellow)">durable · won't quit</span>
+  <div class="spacer"></div>
+  <span id="worker" class="pill"><span class="dot"></span><span id="workerTxt">checking…</span></span>
+  <button id="theme" class="small" title="Toggle light/dark">◐ Dark</button>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>Report a missing package</h2>
+      <div class="tabs"><button id="tabSeed" class="on">Store orders</button><button id="tabReal">Real tracking #</button></div>
+
+      <div id="paneSeed">
+        <div id="orders" class="orders"><div class="empty">loading orders…</div></div>
+      </div>
+
+      <div id="paneReal" style="display:none">
+        <label>Tracking number</label>
+        <input id="tCode" class="mono" placeholder="9400 1000 0000 0000 0000 00">
+        <div class="chips" title="EasyPost sandbox numbers (test key)">
+          <span class="chip" data-ez="EZ1000000001">EZ1 pre-transit</span>
+          <span class="chip" data-ez="EZ2000000002">EZ2 in transit</span>
+          <span class="chip" data-ez="EZ4000000004">EZ4 delivered</span>
+          <span class="chip" data-ez="EZ5000000005">EZ5 returned</span>
+          <span class="chip" data-ez="EZ6000000006">EZ6 failure</span>
+          <span class="chip" data-ez="EZ7000000007">EZ7 unknown</span>
+        </div>
+        <div class="row">
+          <div><label>Carrier</label>
+            <select id="tCarrier"><option value="auto">Auto-detect</option><option>USPS</option><option>UPS</option><option>FedEx</option><option>DHLExpress</option><option>OnTrac</option><option>AmazonShipping</option></select></div>
+          <div><label>Order value $</label><input id="tValue" type="number" value="59.00" step="0.01"></div>
+        </div>
+        <label>Item</label><input id="tItem" value="Wireless headphones">
+        <label>Customer</label><input id="tCust" value="Jordan Lee">
+        <div style="margin-top:14px"><button id="addReal" class="yellow">Check carrier & add order</button></div>
+        <div id="realResult" style="margin-top:12px"></div>
+      </div>
+
+      <h3>Open case</h3>
+      <label>Case ID (the workflow instance ID)</label>
+      <input id="caseId" class="mono">
+      <label>Wait for carrier scan (seconds)</label>
+      <input id="scanWait" type="number" value="45" min="5">
+      <div class="toggle"><input type="checkbox" id="k1" checked><span>Kill worker during scan wait after</span><input type="number" id="k1s" value="8"><span style="flex:none">s</span></div>
+      <div class="toggle"><input type="checkbox" id="k2" checked><span>Kill worker mid-refund after</span><input type="number" id="k2s" value="3"><span style="flex:none">s</span></div>
+      <div style="margin-top:14px"><button id="open" class="primary" style="width:100%;font-size:17px">Open case →</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Recent cases</h2>
+      <div id="cases" class="cases"><div class="empty" style="padding:14px">none yet</div></div>
+    </div>
+  </section>
+
+  <section>
+    <div id="banner" class="banner">⚠ Worker is DOWN. The workflow's state is safe in Diagrid Catalyst. Restart it with <code>scripts/worker.sh</code> and this same run resumes from its last completed step.</div>
+
+    <div id="caseView" class="card">
+      <div class="empty">Pick an order and open a case. Kill the worker whenever you like.</div>
+    </div>
+
+    <div class="grid2">
+      <div class="card" id="trackCard"><h2>Carrier tracking</h2><div class="empty" style="padding:14px">—</div></div>
+      <div class="card" id="decisionCard"><h2>Agents</h2><div class="empty" style="padding:14px">—</div></div>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const QS = new URLSearchParams(location.search);
+let selectedOrder = "order-77", currentCase = QS.get("case") || localStorage.getItem("lpr.case") || null, workerUp = null;
+
+// theme
+const setTheme = t => { document.documentElement.dataset.theme = t; $("#theme").textContent = t === "dark" ? "◑ Light" : "◐ Dark"; localStorage.setItem("lpr.theme", t); };
+setTheme(QS.get("theme") || localStorage.getItem("lpr.theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+$("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+function toast(msg, ms = 3500) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); }
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { "content-type": "application/json" }, ...opts });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || body.message || `HTTP ${r.status}`);
+  return body;
+}
+const newId = () => "case-" + Math.floor(1000 + Math.random() * 9000);
+$("#caseId").value = newId();
+
+// tabs
+$("#tabSeed").onclick = () => { $("#tabSeed").classList.add("on"); $("#tabReal").classList.remove("on"); $("#paneSeed").style.display = ""; $("#paneReal").style.display = "none"; };
+$("#tabReal").onclick = () => { $("#tabReal").classList.add("on"); $("#tabSeed").classList.remove("on"); $("#paneReal").style.display = ""; $("#paneSeed").style.display = "none"; };
+document.querySelectorAll("[data-ez]").forEach(c => c.onclick = () => { $("#tCode").value = c.dataset.ez; $("#tCarrier").value = "USPS"; });
+
+async function loadOrders() {
+  try {
+    const orders = await api("/orders");
+    $("#orders").innerHTML = orders.map(o => `
+      <div class="order ${o.order_id === selectedOrder ? "on" : ""}" data-id="${esc(o.order_id)}">
+        <div class="t">${esc(o.item || o.order_id)}</div><div class="t">$${Number(o.value).toFixed(2)}</div>
+        <div class="s mono">${esc(o.order_id)} · ${esc(o.customer)} · ${esc(o.carrier)}${o.tracking_code ? " · " + esc(o.tracking_code) : ""}</div>
+        <div class="s">${esc(o.shipment_status)}${o.cases ? " · " + o.cases + " case(s)" : ""}</div>
+      </div>`).join("");
+    document.querySelectorAll(".order").forEach(el => el.onclick = () => { selectedOrder = el.dataset.id; loadOrders(); });
+  } catch (e) { /* worker down: keep last list */ }
+}
+
+$("#addReal").onclick = async () => {
+  const btn = $("#addReal"); btn.disabled = true; btn.textContent = "Checking carrier…";
+  try {
+    const r = await api("/orders", { method: "POST", body: JSON.stringify({
+      tracking_code: $("#tCode").value, carrier: $("#tCarrier").value, item: $("#tItem").value,
+      value: parseFloat($("#tValue").value || "0"), customer_name: $("#tCust").value }) });
+    selectedOrder = r.order.order_id;
+    $("#realResult").innerHTML = `<div class="order on"><div class="t">${esc(r.order.item)}</div><div class="t">$${Number(r.order.value).toFixed(2)}</div>
+      <div class="s mono">${esc(r.order.order_id)} · ${esc(r.tracking.carrier)} · ${esc(r.tracking.tracking_code)}</div>
+      <div class="s">carrier says: <b>${esc(r.tracking.status)}</b> ${r.tracking.source === "easypost-live" ? "(LIVE)" : "(sandbox)"}</div></div>`;
+    renderTracking(r.tracking);
+    loadOrders(); toast(`Added ${r.order.order_id}: carrier status ${r.tracking.status}`);
+  } catch (e) { toast("✗ " + e.message, 6000); }
+  btn.disabled = false; btn.textContent = "Check carrier & add order";
+};
+
+$("#open").onclick = async () => {
+  const id = $("#caseId").value.trim() || newId();
+  const body = { id, order_id: selectedOrder, scan_wait_seconds: parseInt($("#scanWait").value || "45") };
+  if ($("#k1").checked) body.kill_after_seconds = parseInt($("#k1s").value || "8");
+  if ($("#k2").checked) body.kill_during_refund_seconds = parseInt($("#k2s").value || "3");
+  try {
+    const r = await api("/cases/run", { method: "POST", body: JSON.stringify(body) });
+    toast(r.attached ? `Attached to existing run ${id}. No second run started.` : `Started ${id} for ${selectedOrder}`);
+    showCase(id); $("#caseId").value = newId();
+  } catch (e) { toast("✗ " + e.message + (String(e.message).includes("context canceled") ? " (warming up, retry in ~30s)" : ""), 6000); }
+};
+
+function showCase(id) { currentCase = id; localStorage.setItem("lpr.case", id); poll(); }
+
+async function act(kind) {
+  try {
+    if (kind === "scan") { await api(`/cases/${currentCase}/scan`, { method: "POST", body: JSON.stringify({ status: "delivered", location: "front porch" }) }); toast("carrier_scan event raised: delivered"); }
+    if (kind === "real") { const r = await api(`/cases/${currentCase}/scan/refresh`, { method: "POST" }); renderTracking(r.tracking); toast(`Real carrier says ${r.tracking.status}; sent to workflow`); }
+    if (kind === "kill") { fetch("/crash/kill", { method: "POST" }).catch(() => {}); toast("Worker killed (os._exit). Restart: scripts/worker.sh", 6000); }
+    if (kind === "attach") { const r = await api("/cases/run", { method: "POST", body: JSON.stringify({ id: currentCase }) }); toast(r.attached ? `Same ID → attached (${r.status}). No duplicate run.` : "started"); }
+  } catch (e) { toast("✗ " + e.message, 6000); }
+}
+
+const ORDER = ["investigate","file_carrier_claim","decide_resolution","reserve_stock","create_shipment","release_stock","cancel_shipment","issue_refund","close_case"];
+const NICE = { investigate:"Investigate (agent)", file_carrier_claim:"File carrier claim", decide_resolution:"Decide resolution (agent)", reserve_stock:"Reserve replacement stock",
+  create_shipment:"Ship replacement", release_stock:"↩ Compensate: release stock", cancel_shipment:"↩ Compensate: cancel shipment", issue_refund:"Issue refund", close_case:"Close case + notify" };
+
+function renderCase(st, p) {
+  const status = (st && st.status) || "UNKNOWN";
+  const steps = (p && p.steps) || [];
+  const refunds = p ? p.payment_provider_refunds.length : 0, nodes = p ? p.refund_nodes : 0, notes = p ? p.notifications_sent.length : 0;
+  const claimCalls = p ? Object.values(p.claim_api_calls).reduce((a, b) => a + b, 0) : 0;
+  const tile = (n, l, ok) => `<div class="stat ${n === 1 ? "good" : n > 1 && ok ? "bad" : ""}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  const o = p && p.order;
+  const out = st && st.output;
+  $("#caseView").innerHTML = `
+    <div class="casehead"><span class="id mono">${esc(currentCase)}</span>
+      <span class="badge b-${status.toLowerCase()}">${esc(status)}</span>
+      ${out ? `<span class="badge b-done">outcome: ${esc(out.outcome)}</span>` : ""}
+      <span class="spacer"></span>
+      ${o ? `<span class="pill">${esc(o.item || o.order_id)} · $${Number(o.value).toFixed(2)} · ${esc(o.customer_name)}</span>` : ""}</div>
+    <div class="step-now">▸ ${esc(status === "COMPLETED" ? "case closed: " + (out ? out.outcome : "") : (st && st.step) || (workerUp ? "…" : "worker down; state frozen in Catalyst"))}${st && st.failure ? ` · <b style="color:var(--red)">${esc(st.failure)}</b>` : ""}</div>
+    <div class="actions">
+      <button class="small yellow" onclick="act('scan')">📡 Carrier scan: delivered</button>
+      <button class="small" onclick="act('real')" ${o && o.tracking_code ? "" : "disabled title='only for real tracking numbers'"}>🔄 Re-check real carrier</button>
+      <button class="small" onclick="act('attach')">🔁 Re-send same ID</button>
+      <button class="small danger" onclick="act('kill')">💀 Kill worker</button>
+    </div>
+    <div class="stats">
+      ${tile(refunds, "refunds at payment provider", true)}
+      ${tile(nodes, "Refund nodes in graph", true)}
+      ${tile(notes, "customer notifications", true)}
+      <div class="stat"><div class="n">${claimCalls}</div><div class="l">carrier claim API calls</div></div>
+    </div>
+    <div class="steps">${steps.length ? steps.map((s, i) => `
+      <div class="step"><div class="num">${i + 1}</div><div class="nm">${esc(NICE[s.name] || s.name)}</div>
+        <span class="tok mono">${s.tokens ? s.tokens + " tok" : ""}</span>
+        ${s.attempt > 1 ? `<span class="badge b-retry">attempt ${s.attempt}</span>` : `<span class="badge">attempt 1</span>`}
+        <span class="badge b-${esc(s.status)}">${esc(s.status)}</span>
+        ${s.error ? `<div class="err" style="${s.status === "done" ? "color:var(--muted)" : ""}">${s.status === "done" ? "earlier attempt failed: " : ""}${esc(s.error)}</div>` : ""}</div>`).join("") : `<div class="step"><div></div><div>waiting for first step…</div></div>`}</div>`;
+
+  const c = p && p.case;
+  if (c) $("#decisionCard").innerHTML = `<h2>Agents</h2><div class="kv">
+      <b>Investigator</b><span>${c.likely_lost == null ? "…" : (c.likely_lost ? "🔴 likely lost" : "🟢 not lost")}</span>
+      <b></b><span style="color:var(--muted)">${esc(c.reasoning || "")}</span>
+      <b>Resolution</b><span class="outcome">${esc(c.decision || "…")}</span>
+      <b></b><span style="color:var(--muted)">${esc(c.decision_reason || "")}</span>
+      <b>Outcome</b><span>${esc(c.outcome || "open")}</span>
+    </div>${refunds ? `<h3>Refund</h3><div class="mono">${p.payment_provider_refunds.map(r => `${esc(r.refund_id)} · $${Number(r.amount).toFixed(2)} · ${esc(r.status)}`).join("<br>")}</div>` : ""}`;
+  if (p && p.tracking) renderTracking(p.tracking);
+  else if (o) renderTracking({ source: "seed", carrier: o.carrier, status: o.shipment_status, last_scan: o.last_scan, days_since_scan: o.days_since_scan });
+}
+
+function renderTracking(t) {
+  const src = t.source === "easypost-live" ? `<span class="badge b-live">EasyPost LIVE</span>` : t.source === "easypost-test" ? `<span class="badge b-test">EasyPost sandbox</span>` : `<span class="badge b-seed">seeded data</span>`;
+  $("#trackCard").innerHTML = `<h2>Carrier tracking ${src}</h2><div class="kv">
+      <b>Carrier</b><span>${esc(t.carrier)}</span>${t.tracking_code ? `<b>Tracking #</b><span class="mono">${esc(t.tracking_code)}</span>` : ""}
+      <b>Status</b><span><span class="badge b-${["delivered"].includes(t.status) ? "done" : ["failure","return_to_sender","unknown","lost"].includes(t.status) ? "failed" : "running"}">${esc(t.status)}</span> ${esc(t.status_detail || "")}</span>
+      <b>Last scan</b><span>${esc(t.last_scan || "—")}</span>
+      ${t.days_since_scan != null ? `<b>Days since</b><span>${t.days_since_scan}</span>` : ""}
+      ${t.est_delivery_date ? `<b>Est. delivery</b><span>${esc(t.est_delivery_date)}</span>` : ""}
+      ${t.public_url ? `<b>Public page</b><span><a href="${esc(t.public_url)}" target="_blank" rel="noopener">open ↗</a></span>` : ""}
+    </div>${t.events && t.events.length ? `<h3>Events</h3><ul class="events">${t.events.slice().reverse().map(e => `<li><div><b>${esc(e.status)}</b> ${esc(e.message)}</div><div class="when mono">${esc(e.at)} ${esc(e.where)}</div></li>`).join("")}</ul>` : ""}`;
+}
+
+async function loadCases() {
+  try {
+    const cs = await api("/cases");
+    $("#cases").innerHTML = cs.length ? cs.map(c => `<div class="caserow" data-id="${esc(c.id)}"><span class="mono"><b>${esc(c.id)}</b> · ${esc(c.order_id)}</span><span class="badge b-${c.outcome ? "done" : "running"}">${esc(c.outcome || c.status)}</span></div>`).join("") : `<div class="empty" style="padding:14px">none yet</div>`;
+    document.querySelectorAll(".caserow").forEach(el => el.onclick = () => showCase(el.dataset.id));
+  } catch (e) {}
+}
+
+async function poll() {
+  let up = false;
+  try { await api("/"); up = true; } catch (e) {}
+  if (up !== workerUp) {
+    workerUp = up;
+    $("#worker").classList.toggle("down", !up);
+    $("#workerTxt").textContent = up ? "worker up · Catalyst connected" : "WORKER DOWN";
+    $("#banner").style.display = up ? "none" : "block";
+    if (up) { loadOrders(); loadCases(); }
+  }
+  if (up && currentCase) {
+    try {
+      const [st, p] = await Promise.all([api(`/cases/${currentCase}`).catch(() => null), api(`/cases/${currentCase}/proof`)]);
+      renderCase(st, p);
+    } catch (e) {}
+  }
+}
+setInterval(poll, 1500); setInterval(() => { if (workerUp) { loadCases(); } }, 5000);
+poll(); loadOrders(); loadCases();
+</script>
+</body>
+</html>

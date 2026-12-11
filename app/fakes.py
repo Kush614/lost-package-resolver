@@ -48,6 +48,13 @@ def reset(stock: dict):
         _save(s)
 
 
+def set_stock(sku: str, n: int):
+    with _lock:
+        s = _load()
+        s["stock"].setdefault(sku, n)
+        _save(s)
+
+
 def snapshot() -> dict:
     with _lock:
         return _load()
@@ -56,7 +63,15 @@ def snapshot() -> dict:
 # ── Carrier (logistics) ──────────────────────────────────────────────────────
 
 def carrier_tracking(shipment: dict) -> dict:
-    return {"shipment_id": shipment["shipment_id"], "carrier": shipment["carrier"],
+    """Real EasyPost tracking when the order has a tracking number and a key is set;
+    otherwise the seeded graph data. Either way the result is saved on the Shipment node."""
+    from app import carrier, graph
+    code = shipment.get("tracking_code")
+    if code and carrier.available(code):
+        t = carrier.track(code, shipment.get("carrier"))
+        graph.save_tracking(shipment["shipment_id"], t)
+        return t
+    return {"source": "seed", "shipment_id": shipment["shipment_id"], "carrier": shipment["carrier"],
             "status": shipment["shipment_status"], "last_scan": shipment["last_scan"],
             "days_since_scan": shipment["days_since_scan"]}
 

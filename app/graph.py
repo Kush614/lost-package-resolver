@@ -4,6 +4,7 @@ Only the worker process opens the .rl file. Activities run on worker threads, so
 statement goes through one lock.
 """
 import json
+import time
 import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -61,11 +62,11 @@ def record_step_start(case_id: str, name: str) -> int:
     row = q1(
         "MERGE (c:Case {id:$case}) "
         "MERGE (s:Step {key:$key}) "
-        "ON CREATE SET s.name=$name, s.attempt=0, s.status='new', s.tokens=0 "
+        "ON CREATE SET s.name=$name, s.attempt=0, s.status='new', s.tokens=0, s.started=$now "
         "MERGE (c)-[:HAS_STEP]->(s) "
         "SET s.attempt = s.attempt + 1, s.status='running' "
         "RETURN s.attempt AS attempt",
-        {"case": case_id, "key": f"{case_id}:{name}", "name": name},
+        {"case": case_id, "key": f"{case_id}:{name}", "name": name, "now": time.time()},
     )
     return int(row["attempt"])
 
@@ -133,7 +134,8 @@ def order_details(order_id: str) -> dict | None:
         "-[:CARRIED_BY]->(c:Carrier) "
         "RETURN o.id AS order_id, o.value AS value, o.sku AS sku, cu.id AS customer_id, "
         "cu.name AS customer_name, s.id AS shipment_id, s.status AS shipment_status, "
-        "s.last_scan AS last_scan, s.days_since_scan AS days_since_scan, c.name AS carrier",
+        "s.last_scan AS last_scan, s.days_since_scan AS days_since_scan, c.name AS carrier, "
+        "s.tracking_code AS tracking_code, o.item AS item",
         {"oid": order_id},
     )
 
@@ -148,10 +150,60 @@ def proof(case_id: str) -> dict:
         "MATCH (n:Notification) WHERE n.key STARTS WITH $case RETURN count(n) AS n", {"case": case_id}
     )["n"]
     p["case"] = q1("MATCH (k:Case {id:$case}) RETURN k.id AS id, k.status AS status, "
-                   "k.outcome AS outcome", {"case": case_id})
+                   "k.outcome AS outcome, k.likely_lost AS likely_lost, k.reasoning AS reasoning, "
+                   "k.decision AS decision, k.decision_reason AS decision_reason", {"case": case_id})
     p["steps"] = q(
         "MATCH (k:Case {id:$case})-[:HAS_STEP]->(s:Step) "
-        "RETURN s.name AS name, s.status AS status, s.attempt AS attempt, s.tokens AS tokens",
+        "RETURN s.name AS name, s.status AS status, s.attempt AS attempt, s.tokens AS tokens, "
+        "s.started AS started, s.error AS error ORDER BY s.started",
         {"case": case_id},
     )
     return p
+
+
+# ── Orders and cases for the UI ──────────────────────────────────────────────
+
+def create_order(o: dict) -> dict:
+    """A customer reports a real tracking number: add it to the graph as an order."""
+    q(
+        "MERGE (cu:Customer {id:$cid}) SET cu.name=$cname "
+        "MERGE (ca:Carrier {name:$carrier}) "
+        "MERGE (o:Order {id:$oid}) SET o.value=$value, o.sku=$sku, o.item=$item "
+        "MERGE (s:Shipment {id:$sid}) SET s.status='unknown', s.tracking_code=$code, "
+        "s.last_scan='not yet checked', s.days_since_scan=0 "
+        "MERGE (cu)-[:PLACED]->(o) MERGE (o)-[:SHIPPED_AS]->(s) MERGE (s)-[:CARRIED_BY]->(ca)",
+        o,
+    )
+    return order_details(o["oid"])
+
+
+def save_tracking(shipment_id: str, t: dict):
+    q("MATCH (s:Shipment {id:$sid}) SET s.status=$st, s.last_scan=$ls, s.days_since_scan=$d, "
+      "s.tracking=$json",
+      {"sid": shipment_id, "st": t.get("status") or "unknown", "ls": t.get("last_scan") or "none",
+       "d": t.get("days_since_scan") if t.get("days_since_scan") is not None else 0,
+       "json": json.dumps(t)})
+
+
+def shipment_tracking(order_id: str) -> dict | None:
+    row = q1("MATCH (o:Order {id:$oid})-[:SHIPPED_AS]->(s:Shipment) RETURN s.tracking AS t",
+             {"oid": order_id})
+    return json.loads(row["t"]) if row and row.get("t") else None
+
+
+def list_orders() -> list[dict]:
+    return q(
+        "MATCH (cu:Customer)-[:PLACED]->(o:Order)-[:SHIPPED_AS]->(s:Shipment)-[:CARRIED_BY]->(c:Carrier) "
+        "OPTIONAL MATCH (k:Case)-[:ABOUT]->(o) "
+        "RETURN o.id AS order_id, o.item AS item, o.sku AS sku, o.value AS value, cu.name AS customer, "
+        "c.name AS carrier, s.status AS shipment_status, s.tracking_code AS tracking_code, "
+        "count(k) AS cases ORDER BY cases, o.id DESC"
+    )
+
+
+def list_cases() -> list[dict]:
+    return q(
+        "MATCH (k:Case)-[:ABOUT]->(o:Order) WHERE k.started IS NOT NULL "
+        "RETURN k.id AS id, o.id AS order_id, k.status AS status, k.outcome AS outcome, "
+        "k.started AS started ORDER BY k.started DESC LIMIT 20"
+    )

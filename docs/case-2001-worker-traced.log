@@ -1,0 +1,222 @@
+=============== case-2001 (tracing on) ===============
+💡 Loading dapr run file: dev.yaml
+Using existing project: lost-package...
+Diagrid managed workflow already enabled... ✅
+Using existing Diagrid Managed Pubsub: pubsub... ✅
+Using existing Diagrid Managed KV Store: kvstore... ✅
+Using existing service invocation resiliency: managed-service-invocation-policy... ✅
+
+
+🚗 Provisioning remote dapr sidecars
+Using existing dapr app id lost-package-resolver... ✅
+
+🔧 Setting default project: lost-package
+💻 View your project in the web console: https://catalyst.diagrid.io/
+
+
+🚀 Launching dev session
+----------------------------------------------------------------
+💡 Starting applications...
+⚡️ Establishing app id connectivity...
+Starting app lost-package-resolver... ✅
+✅ Connected App ID "lost-package-resolver" to http://localhost:8001 ⚡️
+💡 To run your own project, generate a dev config for it with 'diagrid dev scaffold', then run 'diagrid dev run -f <file>'
+== APP - lost-package-resolver == ~/lost-package-resolver/app/main.py:17: FutureWarning: Legacy Dapr extension distributions installed alongside core dapr: dapr-ext-langgraph==1.18.3, dapr-ext-strands==1.18.3, dapr-ext-workflow==1.18.3. As of dapr 1.19 these ship inside the core `dapr` wheel under `dapr.ext.*` and are opt-in via extras. To migrate:
+== APP - lost-package-resolver ==   pip uninstall -y dapr-ext-langgraph dapr-ext-strands dapr-ext-workflow
+== APP - lost-package-resolver ==   pip install --force-reinstall --no-deps dapr
+== APP - lost-package-resolver ==   pip install "dapr[<extras>]"
+== APP - lost-package-resolver ==   from dapr.ext.workflow import DaprWorkflowClient, WorkflowRuntime  # noqa: E402
+== APP - lost-package-resolver == >>> tracing: exporting to http://127.0.0.1:4318/v1/traces
+== APP - lost-package-resolver == INFO:     Started server process [47642]
+== APP - lost-package-resolver == INFO:     Waiting for application startup.
+== APP - lost-package-resolver == >>> worker up: CrewAI agents on gpt-4o-mini; graph at ~/lost-package-resolver/data/support.rl
+== APP - lost-package-resolver == INFO:     Application startup complete.
+== APP - lost-package-resolver == INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+== APP - lost-package-resolver == INFO:     127.0.0.1:64240 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == >>> WORKFLOW [case-2001] investigating
+== APP - lost-package-resolver == >>> scheduled run case-2001 for order-77
+== APP - lost-package-resolver == INFO:     127.0.0.1:64242 - "POST /cases/run HTTP/1.1" 200 OK
+== APP - lost-package-resolver == >>> STEP investigate START [run=case-2001 attempt=1]
+== APP - lost-package-resolver == I1211 15:11:22.613418 13812973 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+== APP - lost-package-resolver == I1211 15:11:22.621758 13812973 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+== APP - lost-package-resolver == INFO:     10.0.123.66:0 - "GET / HTTP/1.1" 200 OK
+🔁 Workflow lost_package_workflow run case-2001 started on lost-package-resolver: https://catalyst.diagrid.io/workflows/lost-package-resolver/case-2001?project=lost-package
+== APP - lost-package-resolver == INFO:     127.0.0.1:64249 - "GET /ui?case=case-2001&theme=light HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64249 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64251 - "GET /orders HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64253 - "GET /cases HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64251 - "GET /cases HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64253 - "GET /orders HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64255 - "GET /cases/case-2001/proof HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64255 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+== APP - lost-package-resolver == INFO:     127.0.0.1:64249 - "GET /cases/case-2001 HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64249 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64255 - "GET /cases/case-2001/proof HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64249 - "GET /cases/case-2001 HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64249 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64255 - "GET /cases/case-2001/proof HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64249 - "GET /cases/case-2001 HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64249 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64255 - "GET /cases/case-2001/proof HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64249 - "GET /cases/case-2001 HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64249 - "GET /cases HTTP/1.1" 200 OK
+== APP - lost-package-resolver == >>> investigate: likely_lost=True — The carrier status is in transit with no scans for 10 days, which likely indicates a lost package.
+== APP - lost-package-resolver == >>> TRACE investigate trace_id=ab8299fec77da3cfd61cf3f2c1d202c0 [run=case-2001]
+== APP - lost-package-resolver == >>> STEP investigate DONE [run=case-2001 attempt=1] tokens=2731
+== APP - lost-package-resolver == >>> WORKFLOW [case-2001] filing carrier claim
+== APP - lost-package-resolver == >>> STEP file_carrier_claim START [run=case-2001 attempt=1]
+== APP - lost-package-resolver == INFO:     10.0.93.74:0 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == >>> STEP file_carrier_claim FAILED [run=case-2001 attempt=1] CarrierTimeout: ParcelPigeon claims API timed out (key=case-2001:claim:order-77)
+== APP - lost-package-resolver == 2026-12-11 15:11:32.452 WorkflowRuntime WARNING: Activity execution failed - task_id: 2, error: ParcelPigeon claims API timed out (key=case-2001:claim:order-77)
+== APP - lost-package-resolver == WARNING:WorkflowRuntime:Activity execution failed - task_id: 2, error: ParcelPigeon claims API timed out (key=case-2001:claim:order-77)
+== APP - lost-package-resolver == >>> STEP file_carrier_claim START [run=case-2001 attempt=2]
+== APP - lost-package-resolver == >>> claim CLM-422F5288 filed with ParcelPigeon; waiting for carrier scan
+== APP - lost-package-resolver == >>> CRASH ARMED: worker dies in 8s during 'wait' [run=case-2001]
+== APP - lost-package-resolver == >>> TRACE file_carrier_claim trace_id=ab8299fec77da3cfd61cf3f2c1d202c0 [run=case-2001]
+== APP - lost-package-resolver == >>> STEP file_carrier_claim DONE [run=case-2001 attempt=2]
+== APP - lost-package-resolver == >>> WORKFLOW [case-2001] waiting up to 40s for carrier scan
+== APP - lost-package-resolver == INFO:     10.0.93.74:0 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == >>> CRASH: killing worker 8s into 'wait' [run=case-2001] (os._exit)
+❌ App process "lost-package-resolver" exited with exit code: 1
+ℹ️  App already stopped: lost-package-resolver
+✅ Disconnected App ID "lost-package-resolver"
+ℹ️  Shutting down...
+Dev session failed: App process "lost-package-resolver" exited with exit code: 1
+=============== RESTART #1 ===============
+💡 Loading dapr run file: dev.yaml
+Using existing project: lost-package...
+Diagrid managed workflow already enabled... ✅
+Using existing Diagrid Managed Pubsub: pubsub... ✅
+Using existing Diagrid Managed KV Store: kvstore... ✅
+Using existing service invocation resiliency: managed-service-invocation-policy... ✅
+
+
+🚗 Provisioning remote dapr sidecars
+Using existing dapr app id lost-package-resolver... ✅
+
+🔧 Setting default project: lost-package
+💻 View your project in the web console: https://catalyst.diagrid.io/
+
+
+🚀 Launching dev session
+----------------------------------------------------------------
+💡 Starting applications...
+⚡️ Establishing app id connectivity...
+Starting app lost-package-resolver... ✅
+✅ Connected App ID "lost-package-resolver" to http://localhost:8001 ⚡️
+💡 To run your own project, generate a dev config for it with 'diagrid dev scaffold', then run 'diagrid dev run -f <file>'
+== APP - lost-package-resolver == ~/lost-package-resolver/app/main.py:17: FutureWarning: Legacy Dapr extension distributions installed alongside core dapr: dapr-ext-langgraph==1.18.3, dapr-ext-strands==1.18.3, dapr-ext-workflow==1.18.3. As of dapr 1.19 these ship inside the core `dapr` wheel under `dapr.ext.*` and are opt-in via extras. To migrate:
+== APP - lost-package-resolver ==   pip uninstall -y dapr-ext-langgraph dapr-ext-strands dapr-ext-workflow
+== APP - lost-package-resolver ==   pip install --force-reinstall --no-deps dapr
+== APP - lost-package-resolver ==   pip install "dapr[<extras>]"
+== APP - lost-package-resolver ==   from dapr.ext.workflow import DaprWorkflowClient, WorkflowRuntime  # noqa: E402
+== APP - lost-package-resolver == >>> tracing: exporting to http://127.0.0.1:4318/v1/traces
+== APP - lost-package-resolver == INFO:     Started server process [47729]
+== APP - lost-package-resolver == INFO:     Waiting for application startup.
+== APP - lost-package-resolver == >>> worker up: CrewAI agents on gpt-4o-mini; graph at ~/lost-package-resolver/data/support.rl
+== APP - lost-package-resolver == INFO:     Application startup complete.
+== APP - lost-package-resolver == INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+🔁 Workflow lost_package_workflow run case-2001 started on lost-package-resolver: https://catalyst.diagrid.io/workflows/lost-package-resolver/case-2001?project=lost-package
+== APP - lost-package-resolver == INFO:     10.0.93.74:0 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     10.0.93.74:0 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     10.0.123.66:0 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == >>> WORKFLOW [case-2001] scan wait timed out
+== APP - lost-package-resolver == >>> WORKFLOW [case-2001] deciding resolution
+== APP - lost-package-resolver == >>> STEP decide_resolution START [run=case-2001 attempt=1]
+== APP - lost-package-resolver == I1211 15:12:15.380906 13814438 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+== APP - lost-package-resolver == I1211 15:12:15.389929 13814438 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+== APP - lost-package-resolver == >>> decision: replace — The SKU is in stock and the customer has fewer than 2 past cases.
+== APP - lost-package-resolver == >>> TRACE decide_resolution trace_id=ab8299fec77da3cfd61cf3f2c1d202c0 [run=case-2001]
+== APP - lost-package-resolver == >>> STEP decide_resolution DONE [run=case-2001 attempt=1] tokens=1262
+== APP - lost-package-resolver == >>> WORKFLOW [case-2001] decided: replace
+== APP - lost-package-resolver == >>> WORKFLOW [case-2001] replacing: reserving stock
+== APP - lost-package-resolver == >>> STEP reserve_stock START [run=case-2001 attempt=1]
+== APP - lost-package-resolver == >>> TRACE reserve_stock trace_id=ab8299fec77da3cfd61cf3f2c1d202c0 [run=case-2001]
+== APP - lost-package-resolver == >>> STEP reserve_stock DONE [run=case-2001 attempt=1]
+== APP - lost-package-resolver == >>> WORKFLOW [case-2001] replacing: creating shipment
+== APP - lost-package-resolver == INFO:     10.0.93.74:0 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == >>> STEP create_shipment START [run=case-2001 attempt=1]
+== APP - lost-package-resolver == >>> STEP create_shipment FAILED [run=case-2001 attempt=1] OutOfStock: OUT-1: bin empty at pick time, cannot ship RSV-E2445067
+== APP - lost-package-resolver == 2026-12-11 15:12:19.465 WorkflowRuntime WARNING: Activity execution failed - task_id: 9, error: OUT-1: bin empty at pick time, cannot ship RSV-E2445067
+== APP - lost-package-resolver == WARNING:WorkflowRuntime:Activity execution failed - task_id: 9, error: OUT-1: bin empty at pick time, cannot ship RSV-E2445067
+== APP - lost-package-resolver == >>> WORKFLOW [case-2001] replacement failed (TaskFailedError); compensating 1 step(s)
+== APP - lost-package-resolver == >>> STEP release_stock START [run=case-2001 attempt=1]
+== APP - lost-package-resolver == >>> COMPENSATE: reservation RSV-E2445067 released
+== APP - lost-package-resolver == >>> TRACE release_stock trace_id=ab8299fec77da3cfd61cf3f2c1d202c0 [run=case-2001]
+== APP - lost-package-resolver == >>> STEP release_stock DONE [run=case-2001 attempt=1]
+== APP - lost-package-resolver == >>> WORKFLOW [case-2001] issuing refund
+== APP - lost-package-resolver == >>> STEP issue_refund START [run=case-2001 attempt=1]
+== APP - lost-package-resolver == >>> CRASH ARMED: worker dies in 3s during 'refund' [run=case-2001]
+== APP - lost-package-resolver == >>> CRASH: killing worker 3s into 'refund' [run=case-2001] (os._exit)
+❌ App process "lost-package-resolver" exited with exit code: 1
+ℹ️  App already stopped: lost-package-resolver
+✅ Disconnected App ID "lost-package-resolver"
+ℹ️  Shutting down...
+Dev session failed: App process "lost-package-resolver" exited with exit code: 1
+=============== RESTART #2 ===============
+💡 Loading dapr run file: dev.yaml
+Using existing project: lost-package...
+Diagrid managed workflow already enabled... ✅
+Using existing Diagrid Managed Pubsub: pubsub... ✅
+Using existing Diagrid Managed KV Store: kvstore... ✅
+Using existing service invocation resiliency: managed-service-invocation-policy... ✅
+
+
+🚗 Provisioning remote dapr sidecars
+Using existing dapr app id lost-package-resolver... ✅
+
+🔧 Setting default project: lost-package
+💻 View your project in the web console: https://catalyst.diagrid.io/
+
+
+🚀 Launching dev session
+----------------------------------------------------------------
+💡 Starting applications...
+⚡️ Establishing app id connectivity...
+Starting app lost-package-resolver... ✅
+✅ Connected App ID "lost-package-resolver" to http://localhost:8001 ⚡️
+💡 To run your own project, generate a dev config for it with 'diagrid dev scaffold', then run 'diagrid dev run -f <file>'
+== APP - lost-package-resolver == ~/lost-package-resolver/app/main.py:17: FutureWarning: Legacy Dapr extension distributions installed alongside core dapr: dapr-ext-langgraph==1.18.3, dapr-ext-strands==1.18.3, dapr-ext-workflow==1.18.3. As of dapr 1.19 these ship inside the core `dapr` wheel under `dapr.ext.*` and are opt-in via extras. To migrate:
+== APP - lost-package-resolver ==   pip uninstall -y dapr-ext-langgraph dapr-ext-strands dapr-ext-workflow
+== APP - lost-package-resolver ==   pip install --force-reinstall --no-deps dapr
+== APP - lost-package-resolver ==   pip install "dapr[<extras>]"
+== APP - lost-package-resolver ==   from dapr.ext.workflow import DaprWorkflowClient, WorkflowRuntime  # noqa: E402
+== APP - lost-package-resolver == >>> tracing: exporting to http://127.0.0.1:4318/v1/traces
+== APP - lost-package-resolver == INFO:     Started server process [47833]
+== APP - lost-package-resolver == INFO:     Waiting for application startup.
+== APP - lost-package-resolver == >>> worker up: CrewAI agents on gpt-4o-mini; graph at ~/lost-package-resolver/data/support.rl
+== APP - lost-package-resolver == INFO:     Application startup complete.
+== APP - lost-package-resolver == INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+== APP - lost-package-resolver == INFO:     127.0.0.1:64341 - "GET /cases/case-2001 HTTP/1.1" 200 OK
+== APP - lost-package-resolver == >>> STEP issue_refund START [run=case-2001 attempt=2]
+== APP - lost-package-resolver == >>> payment provider echoed existing refund RF-DAA6ED46 for key case-2001:refund:order-77: no second refund
+== APP - lost-package-resolver == >>> refund RF-DAA6ED46 $89.00 settled
+== APP - lost-package-resolver == >>> TRACE issue_refund trace_id=ab8299fec77da3cfd61cf3f2c1d202c0 [run=case-2001]
+== APP - lost-package-resolver == >>> STEP issue_refund DONE [run=case-2001 attempt=2]
+== APP - lost-package-resolver == INFO:     10.0.123.66:0 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == >>> STEP close_case START [run=case-2001 attempt=1]
+== APP - lost-package-resolver == >>> NOTIFY cu-1: We've refunded $89.00 to your original payment method.
+== APP - lost-package-resolver == >>> TRACE close_case trace_id=ab8299fec77da3cfd61cf3f2c1d202c0 [run=case-2001]
+== APP - lost-package-resolver == >>> STEP close_case DONE [run=case-2001 attempt=1]
+== APP - lost-package-resolver == INFO:     127.0.0.1:64347 - "GET /cases/case-2001 HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64349 - "GET /ui?case=case-2001&theme=light HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64355 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64357 - "GET /cases HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64356 - "GET /orders HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64356 - "GET /orders HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64357 - "GET /cases HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64359 - "GET /cases/case-2001/proof HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64359 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+== APP - lost-package-resolver == INFO:     127.0.0.1:64355 - "GET /cases/case-2001 HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64355 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64359 - "GET /cases/case-2001/proof HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64355 - "GET /cases/case-2001 HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64355 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64359 - "GET /cases/case-2001/proof HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64355 - "GET /cases/case-2001 HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64355 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64359 - "GET /cases/case-2001/proof HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64355 - "GET /cases/case-2001 HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     127.0.0.1:64355 - "GET /cases HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     10.0.123.66:0 - "GET / HTTP/1.1" 200 OK
+== APP - lost-package-resolver == INFO:     10.0.124.239:0 - "GET / HTTP/1.1" 200 OK

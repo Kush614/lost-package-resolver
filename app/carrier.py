@@ -41,6 +41,19 @@ def track(code: str, carrier: str | None = None) -> dict:
     return summarize(r.json(), source)
 
 
+def raw_tracker(code: str, carrier: str | None = None) -> dict:
+    """The raw EasyPost Tracker object (same shape a tracker.updated webhook carries in `result`)."""
+    key, _ = key_for(code)
+    if not key:
+        raise RuntimeError(f"no EasyPost key for {code}")
+    body = {"tracker": {"tracking_code": code}}
+    if carrier and carrier.lower() != "auto":
+        body["tracker"]["carrier"] = carrier
+    r = httpx.post(API, json=body, auth=(key, ""), timeout=20)
+    r.raise_for_status()
+    return r.json()
+
+
 def summarize(t: dict, source: str) -> dict:
     events = []
     for d in t.get("tracking_details") or []:

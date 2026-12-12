@@ -282,6 +282,17 @@ def sample_label():
     return FileResponse(_UI.parent / "sample-label.png")
 
 
+def _run_simple(case_id: str, order_id: str):
+    return run_case(RunCase(id=case_id, order_id=order_id, scan_wait_seconds=int(os.environ.get("CHANNEL_SCAN_WAIT", "20"))))
+
+
+from app import realtime  # noqa: E402
+
+realtime.setup(app, get_state=_state, get_proof=get_proof, run_case=_run_simple,
+               raise_event=lambda cid, data: client.raise_workflow_event(cid, "carrier_scan", data=data),
+               static_dir=_UI.parent)
+
+
 @app.post("/crash/kill")
 async def crash_kill():
     print(">>> /crash/kill: killing worker", flush=True)

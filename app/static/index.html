@@ -169,6 +169,8 @@ select option{background:var(--bg2)}
     <select id="recSpeed" style="width:62px"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
     <button class="btn sm" id="recPlay">▶</button></div>
   <a href="/about" class="chip" style="text-decoration:none;color:inherit">About</a>
+  <a href="/customer" target="_blank" class="chip" style="text-decoration:none;color:inherit">Customer chat ↗</a>
+  <span id="liveTag" class="chip" style="display:none;color:var(--ok)">● Live push</span>
   <span id="rtag" class="chip rtag">● REPLAY</span>
   <span id="worker" class="chip"><span class="d"></span><span id="workerTxt">Connecting…</span></span>
   <button id="theme" class="iconbtn" title="Toggle theme">☾</button>
@@ -548,9 +550,28 @@ async function poll() {
     if (!up) { window.scene3d && scene3d.set({ mode: "down" }); $("#hStatus").className = "status s-down"; $("#hStatus").textContent = "worker down"; $("#hNow").textContent = "Process killed. State is frozen in Catalyst until a worker returns."; }
     if (up) { loadOrders(); loadCases(); }
   }
-  if (up && currentCase) {
+  if (up && currentCase && (!liveES || liveES.caseId !== currentCase)) openLive(currentCase);
+  if (up && currentCase && !(liveES && liveES.readyState === 1)) {
     try { const [st, p] = await Promise.all([api(`/cases/${currentCase}`).catch(() => null), api(`/cases/${currentCase}/proof`)]); renderCase(st, p); } catch (e) {}
   }
+  if (up && !feedES) openFeed();
+  $("#liveTag").style.display = liveES && liveES.readyState === 1 && !replay ? "" : "none";
+}
+// ── live push (Server-Sent Events) ─────────────────────────────────────────
+let liveES = null, feedES = null;
+function openLive(id) {
+  if (liveES) liveES.close();
+  liveES = new EventSource(`/cases/${encodeURIComponent(id)}/stream`); liveES.caseId = id;
+  liveES.onmessage = e => { if (replay || liveES.caseId !== currentCase) return; const d = JSON.parse(e.data); if (d.st || d.p) renderCase(d.st, d.p); };
+}
+function openFeed() {
+  feedES = new EventSource("/events/stream");
+  feedES.onmessage = e => {
+    const ev = JSON.parse(e.data);
+    if (ev.kind === "easypost.webhook") toast(`📡 EasyPost webhook · ${ev.tracking_code} → ${ev.status}${ev.cases.length ? " · resumed " + ev.cases.join(", ") : ""}${ev.verified ? " · signature ✓" : ""}`, 6000);
+    if (ev.kind === "customer.message") toast(`💬 Customer (${ev.channel}): "${ev.text}"`, 5000);
+    if (ev.kind === "case.opened") { toast(`📦 ${ev.channel} opened ${ev.case} for ${ev.order}`, 5000); loadCases(); if (!replay) showCase(ev.case); }
+  };
 }
 setInterval(poll, 1500); setInterval(() => !replay && workerUp && loadCases(), 5000);
 poll();

@@ -185,7 +185,8 @@ def issue_refund(run_id, findings):
 def close_case(run_id, payload):
     outcome = payload["outcome"]
     findings = payload["findings"]
-    st = (findings.get("tracking_status") or "").replace("_", " ")
+    # The newest carrier status wins: a scan or webhook that arrived during the wait beats the investigation.
+    st = ((payload.get("scan") or {}).get("status") or findings.get("tracking_status") or "").replace("_", " ")
     msgs = {"found": (f"Good news: the carrier shows your package as {st}." if st and st != "lost"
                       else "Good news: the carrier found your package and it is on its way."),
             "replaced": "We've shipped you a replacement.",

@@ -28,6 +28,23 @@ WORKER DOWN; after `scripts/worker.sh` it picks the same run up again.
 
 ![case-2001 after two kills](docs/ui-case-2001.png)
 
+### Real-time: customer channel, EasyPost webhooks, live push
+- **Customer channel** (`/customer`, phone-sized): a customer writes "my package never arrived" with an order or
+  tracking number. The message is matched to an order, a durable case opens, and progress messages stream back as
+  each workflow step completes (claim filed, decision, refund or replacement, final notice). The same handler serves
+  SMS through a Twilio Messaging webhook: point a Twilio number at `POST /sms/twilio` (replies are TwiML).
+- **EasyPost webhooks** (`POST /webhooks/easypost`): a `tracker.updated` event updates the graph and raises
+  `carrier_scan` on every running case for that tracking number, so a real carrier update closes the case by itself.
+  Signatures are checked with `EASYPOST_WEBHOOK_SECRET` (`X-Hmac-Signature: hmac-sha256-hex=…`); without a secret,
+  only localhost is accepted. Expose it with `cloudflared tunnel --url http://localhost:8001` and register
+  `<tunnel>/webhooks/easypost` in EasyPost. `POST /webhooks/easypost/replay?code=…` pushes a fresh EasyPost fetch
+  through the same path when no tunnel is available.
+- **Live push**: the dashboard streams case state over Server-Sent Events (`/cases/{id}/stream`) instead of polling,
+  and `/events/stream` pops a toast for each webhook, customer message and newly opened case.
+
+Verified: chat "EZ6000000006 never came" → case opened → claim filed → `tracker.updated` (delivered) webhook during
+the wait → case closed as found → customer told "the carrier shows your package as delivered".
+
 ### Helper chatbot
 The chat button (bottom right of `/ui` and `/about`) has eight **pinned questions** answered instantly in the browser, so they still work while the worker is down after a kill. One of them reads the live state of the case on screen. Free-form questions go to `POST /help/chat` (gpt-4o-mini, grounded in a fixed project brief plus that case state, cached per question).
 

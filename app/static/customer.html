@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Support · Lost Package Resolver</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070a13;--text:#e8ecf6;--muted:#8a93a8;--stroke:rgba(255,255,255,.1);--grad:linear-gradient(135deg,#7c5cff,#22d3ee);--ok:#34d399}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}
+body{display:grid;place-items:center;background:radial-gradient(700px 400px at 20% 0%,rgba(124,92,255,.22),transparent 60%),radial-gradient(600px 400px at 100% 100%,rgba(34,211,238,.14),transparent 60%),var(--bg)}
+.phone{width:min(420px,100vw);height:min(820px,100dvh);display:flex;flex-direction:column;background:rgba(255,255,255,.035);border:1px solid var(--stroke);border-radius:28px;overflow:hidden;box-shadow:0 30px 90px -20px rgba(0,0,0,.7)}
+@media(max-width:480px){.phone{border-radius:0;border:0}}
+header{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--stroke);background:rgba(255,255,255,.03)}
+.av{width:40px;height:40px;border-radius:12px;background:var(--grad);display:grid;place-items:center}
+header b{display:block}header small{color:var(--muted)}
+.st{margin-left:auto;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid var(--stroke);color:var(--muted);max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st.run{color:#fbbf24;border-color:rgba(251,191,36,.4)}.st.ok{color:var(--ok);border-color:rgba(52,211,153,.4)}
+.msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:82%;padding:10px 13px;border-radius:18px;animation:in .2s ease-out;white-space:pre-wrap}
+.m.agent{background:rgba(255,255,255,.08);border-bottom-left-radius:5px}
+.m.customer{align-self:flex-end;background:var(--grad);color:#fff;border-bottom-right-radius:5px}
+.sys{align-self:center;font-size:12px;color:var(--muted);text-align:center}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.quick{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px}
+.quick button{padding:7px 11px;border-radius:999px;border:1px solid var(--stroke);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:12.5px;cursor:pointer}
+form{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--stroke)}
+input{flex:1;padding:12px 14px;border-radius:999px;border:1px solid var(--stroke);background:rgba(255,255,255,.05);color:var(--text);font:inherit;outline:none}
+input:focus{border-color:#7c5cff}
+form button{width:46px;border-radius:50%;border:0;background:var(--grad);color:#fff;font-size:18px;cursor:pointer}
+.typing{display:inline-flex;gap:4px}.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:d 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes d{0%,100%{opacity:.3}50%{opacity:1}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header><div class="av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg></div>
+    <div><b>Order support</b><small>Usually replies in seconds</small></div><span id="st" class="st">online</span></header>
+  <div class="msgs" id="msgs"><div class="sys">Messages here open a real case in the durable workflow.</div></div>
+  <div class="quick" id="quick">
+    <button>My package never arrived, order-77</button>
+    <button>Where is my beanie? order-78</button>
+    <button>Tracking EZ6000000006 never showed up</button>
+  </div>
+  <form id="f"><input id="t" placeholder="Message…" autocomplete="off" maxlength="500"><button aria-label="Send">➤</button></form>
+</div>
+<script>
+const conv = localStorage.getItem("lpr.conv") || (localStorage.setItem("lpr.conv", "c" + Math.random().toString(36).slice(2, 12)), localStorage.getItem("lpr.conv"));
+const msgs = document.getElementById("msgs"), st = document.getElementById("st"); let typing = null, shown = 0;
+function add(who, text) {
+  if (typing) { typing.remove(); typing = null; }
+  const d = document.createElement("div"); d.className = "m " + who; d.textContent = text; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+}
+function showTyping() { if (typing) return; typing = document.createElement("div"); typing.className = "m agent"; typing.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>'; msgs.appendChild(typing); msgs.scrollTop = msgs.scrollHeight; }
+const es = new EventSource(`/channel/${conv}/stream`);
+es.onmessage = e => {
+  const ev = JSON.parse(e.data);
+  if (ev.kind === "message") { shown++; add(ev.from, ev.text); }
+  if (ev.kind === "case") {
+    st.textContent = ev.status === "RUNNING" ? (ev.step || "working…") : ev.status === "COMPLETED" ? "resolved ✓" : ev.status.toLowerCase();
+    st.className = "st " + (ev.status === "RUNNING" ? "run" : ev.status === "COMPLETED" ? "ok" : "");
+    if (ev.status === "RUNNING") showTyping();
+  }
+};
+es.onerror = () => { st.textContent = "reconnecting…"; st.className = "st"; };
+async function send(text) {
+  document.getElementById("quick").style.display = "none"; showTyping();
+  try { await fetch("/channel/message", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ conv, text }) }); }
+  catch (e) { add("agent", "I can't reach support right now. Please try again in a moment."); }
+}
+document.getElementById("f").onsubmit = e => { e.preventDefault(); const t = document.getElementById("t"); if (t.value.trim()) { send(t.value.trim()); t.value = ""; } };
+document.getElementById("quick").onclick = e => { if (e.target.tagName === "BUTTON") send(e.target.textContent); };
+</script>
+</body>
+</html>

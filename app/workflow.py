@@ -48,7 +48,7 @@ def lost_package_workflow(ctx: DaprWorkflowContext, case: dict):
     status(f"decided: {decision['action']}")
     if decision["action"] == "close":
         return (yield ctx.call_activity(close_case, input={"outcome": "found", "findings": findings,
-                                                           "decision": decision}))
+                                                           "decision": decision, "scan": scan}))
 
     if decision["action"] == "replace":
         compensations = []

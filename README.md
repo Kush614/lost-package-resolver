@@ -2,6 +2,8 @@
 
 Durable Agents Hack Day: *Agents That Won't Quit* (HackerSquad, AWS Builder Loft SF, Dec 11 2026).
 
+**Lost Package Resolver is an AI customer-support agent that takes a "my package never arrived" ticket all the way to a resolution, and keeps going even if its own process is killed.** A customer reports a missing order (in a chat, by SMS, from a photo of the shipping label, or from the support dashboard). Two CrewAI agents check the order, the real carrier tracking (EasyPost) and the customer's history in a Relate graph, decide whether the parcel is lost, file a claim with the carrier, wait for the carrier to respond, and then close the case, ship a replacement or refund the customer. Every step runs as a durable Dapr workflow on Diagrid Catalyst: if the worker crashes or is redeployed mid-case, even in the middle of a refund, the same run resumes where it stopped, skips work it already finished, undoes half-done steps, and pays the customer back exactly once.
+
 ![Recorded run case-rec-1531a after two worker kills: 1 refund, 1 Refund node, 1 notification](docs/screens/replay-double-kill.png)
 
 | Customer chat opens a real case | Helper with pinned questions |
@@ -114,6 +116,13 @@ Creating a tracker for the same number twice returns EasyPost's existing tracker
 Verified against EasyPost's sandbox: `EZ4000000004` (USPS, *Delivered, Charleston SC*) → not lost, no claim, case closed as `found`. `EZ6000000006` (USPS, *failure: Dead Mail, North Houston TX*) → likely lost, claim filed with retry, replacement shipped:
 
 ![EasyPost sandbox case, light theme](docs/ui-easypost-ez6-light.png)
+
+
+**EasyPost's own tracking pages** for the two sandbox parcels the agents used (the `public_url` that EasyPost returns for each tracker):
+
+| `EZ6000000006` (USPS · Dead Mail): treated as lost → claim → replacement | `EZ4000000004` (USPS · Delivered): not lost → closed, no claim |
+|---|---|
+| ![EasyPost tracking EZ6000000006](docs/screens/easypost-ez6-failure.png) | ![EasyPost tracking EZ4000000004](docs/screens/easypost-ez4-delivered.png) |
 
 ## Diagrid integration
 

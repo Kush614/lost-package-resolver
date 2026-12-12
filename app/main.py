@@ -300,4 +300,4 @@ async def crash_kill():
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("APP_PORT", "8001")))
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("APP_PORT", "8001")), timeout_graceful_shutdown=2)

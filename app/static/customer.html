@@ -45,7 +45,7 @@ form button{width:46px;border-radius:50%;border:0;background:var(--grad);color:#
   <form id="f"><input id="t" placeholder="Message…" autocomplete="off" maxlength="500"><button aria-label="Send">➤</button></form>
 </div>
 <script>
-const conv = localStorage.getItem("lpr.conv") || (localStorage.setItem("lpr.conv", "c" + Math.random().toString(36).slice(2, 12)), localStorage.getItem("lpr.conv"));
+const conv = new URLSearchParams(location.search).get("conv") || localStorage.getItem("lpr.conv") || (localStorage.setItem("lpr.conv", "c" + Math.random().toString(36).slice(2, 12)), localStorage.getItem("lpr.conv"));
 const msgs = document.getElementById("msgs"), st = document.getElementById("st"); let typing = null, shown = 0;
 function add(who, text) {
   if (typing) { typing.remove(); typing = null; }

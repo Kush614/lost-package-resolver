@@ -2,6 +2,27 @@
 
 Durable Agents Hack Day: *Agents That Won't Quit* (HackerSquad, AWS Builder Loft SF, Dec 11 2026).
 
+![Recorded run case-rec-1531a after two worker kills: 1 refund, 1 Refund node, 1 notification](docs/screens/replay-double-kill.png)
+
+| Customer chat opens a real case | Helper with pinned questions |
+|---|---|
+| ![customer chat](docs/screens/customer-chat.png) | ![helper](docs/screens/helper.png) |
+
+| About: problem and sponsors | Compared with existing tools | Architecture |
+|---|---|---|
+| ![about](docs/screens/about-hero.png) | ![comparison](docs/screens/about-comparison.png) | ![architecture](docs/screens/about-architecture.png) |
+
+## For reviewers: verify the recovery in 5 minutes
+1. `uv sync && cp .env.example .env` (add `OPENAI_API_KEY`; without it the agents use a deterministic stub and recovery still works), then `diagrid login` and `uv run python seed.py`.
+2. Terminal A: `scripts/worker.sh`. Terminal B: `CASE=case-1042 scripts/demo.sh start` (sample input: `order-77`, both kills armed).
+3. Before the kill, Terminal A shows `>>> STEP investigate DONE [run=case-1042 attempt=1]` and `file_carrier_claim DONE [... attempt=2]`. Then the worker dies during the scan wait (**Kill #1**).
+4. Run `scripts/worker.sh` again: there is no new `investigate` line, and the same `case-1042` continues. It dies again mid-refund (**Kill #2**); restart once more.
+5. `CASE=case-1042 scripts/demo.sh proof` → `outcome: refunded`, **1** refund at the provider, **1** `Refund` node, **1** notification, `issue_refund` attempt 2.
+
+Same run before and after: the instance ID `case-1042` appears in every log line, at `GET /cases/case-1042` and in the Catalyst console (Workflows → `case-1042`). Or open `/ui` and press **Kill worker** yourself.
+
+**Who benefits and why resume matters:** support teams can let an agent move money without risk of a double refund or a forgotten case. Customers get one outcome and one message. Engineering can deploy or crash at any time without losing in-flight cases or re-paying for LLM calls already made.
+
 ## Problem and result
 
 **Who it's for:** e-commerce support teams. "My package never arrived" is the most common ticket. It is also one of the riskiest to automate, because resolving it touches three outside systems (carrier, warehouse, payments) and waits days for a carrier scan. If an automated agent crashes halfway, the customer can be refunded twice, or never refunded.
@@ -27,6 +48,8 @@ step, its attempt count, its tokens and the exactly-once counters update live. W
 WORKER DOWN; after `scripts/worker.sh` it picks the same run up again.
 
 ![case-2001 after two kills](docs/ui-case-2001.png)
+
+The **Customer chat** link (`/customer`) is the customer side: messages open real cases, and progress streams back live (screenshot above: order-77 from report to the $89 refund).
 
 ### Real-time: customer channel, EasyPost webhooks, live push
 - **Customer channel** (`/customer`, phone-sized): a customer writes "my package never arrived" with an order or
@@ -155,7 +178,7 @@ Returns the graph proof query `MATCH (r:Refund) WHERE r.key STARTS WITH $case RE
 
 ## Evidence
 
-Demo video: **TODO: add link**
+Demo video: **TODO: add link** (shows run ID `case-1042`-style instance, `investigate` completing before the kill, and `outcome: refunded` with 1 refund after recovery)
 
 Verified run: **`case-1042`**, `order-77`, real CrewAI agents on `gpt-4o-mini`, worker killed twice. Full log: [`docs/case-1042-worker.log`](docs/case-1042-worker.log). Proof JSON: [`docs/proof-case-1042.json`](docs/proof-case-1042.json). Catalyst's own execution history for the instance (`diagrid workflow get case-1042 --id lost-package-resolver`): [`docs/catalyst-history-case-1042.yaml`](docs/catalyst-history-case-1042.yaml). It shows status `completed` and one `TaskScheduled` per activity; the engine re-dispatched `issue_refund` after Kill #2 without scheduling it a second time.
 
@@ -230,5 +253,7 @@ Relate connections are thread-affine, so the worker keeps a single connection on
 
 ## Dependencies and access
 - **Pre-existing, credited:** the workflow runtime/client wiring, the `diagrid dev run` YAML and the crash-test pattern (`os._exit(1)`, caller-owned instance IDs, attach on re-send) are adapted from [diagridio/catalyst-quickstarts](https://github.com/diagridio/catalyst-quickstarts) (`workflow/python`, `agents/crewai`).
-- **Built today:** the lost-package workflow, the saga, the two CrewAI agents and their tools, the Relate graph model, seed and idempotency guard, the fake carrier, warehouse and payment systems, the two-point kill injection, the proof endpoint, and this README.
+- **Built today:** everything else, including the customer chat/SMS channel, EasyPost webhooks, live push (SSE), replay recordings, label-photo reading, helper chatbot, About page, the lost-package workflow, the saga, the two CrewAI agents and their tools, the Relate graph model, seed and idempotency guard, the fake carrier, warehouse and payment systems, the two-point kill injection, the proof endpoint, and this README.
 - **Services:** Diagrid Catalyst (managed workflow), OpenAI (`gpt-4o-mini`), Relate (`relate-db`, embedded, no server), Nasiko (self-hosted via `docker compose up -d`; on Docker without BuildKit, install the `buildx` plugin first), EasyPost (real carrier tracking). Claims, warehouse and payments are local fakes.
+- **Optional:** Nasiko tracing (`ENABLE_TRACING`), EasyPost (`EASYPOST_TEST_KEY`), EasyPost webhooks from outside (`EASYPOST_WEBHOOK_SECRET` + a tunnel), Twilio SMS (point a number at `/sms/twilio`). None is needed to reproduce the recovery.
+- **No secrets in the repo:** `.env` is gitignored; logs, screenshots and traces were scrubbed of keys and local paths.
